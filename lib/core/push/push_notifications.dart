@@ -87,7 +87,7 @@ Future<void> _show(
     id,
     title,
     body,
-    NotificationDetails(
+    const NotificationDetails(
       android: AndroidNotificationDetails(
         pushChannelId,
         pushChannelName,
@@ -96,7 +96,7 @@ Future<void> _show(
         priority: Priority.high,
         icon: _androidIcon,
       ),
-      iOS: const DarwinNotificationDetails(
+      iOS: DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
         presentSound: true,
