@@ -32,7 +32,7 @@ class RadarFamiliarApp extends StatelessWidget {
       locationService: locationService,
       pushService: pushService,
       child: MaterialApp(
-        title: 'Radar Familiar',
+        title: 'Pino',
         debugShowCheckedModeBanner: !Env.isProd,
         theme: AppTheme.light,
         home: const AuthGate(),

@@ -246,11 +246,11 @@ otp_expiry = 3600
 # sender_name = "Admin"
 
 [auth.email.template.magic_link]
-subject = "Seu código do Radar Familiar"
+subject = "Seu código do Pino"
 content_path = "supabase/templates/otp.html"
 
 [auth.email.template.confirmation]
-subject = "Seu código do Radar Familiar"
+subject = "Seu código do Pino"
 content_path = "supabase/templates/otp.html"
 
 # Uncomment to customize email template

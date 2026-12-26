@@ -106,7 +106,7 @@ class SharingLocationService : Service() {
             .setContentTitle("Compartilhando localização")
             .setContentText("Sua posição continua sendo enviada ao grupo.")
             .setOngoing(true)
-            .setColor(0xFF1E6B52.toInt())
+            .setColor(0xFF0F4C5C.toInt())
             .setContentIntent(pending)
             .build()
     }

@@ -1,4 +1,4 @@
-/// Design system do Radar Familiar — importe este barrel para tokens e tema.
+/// Design system do Pino — importe este barrel para tokens e tema.
 library;
 
 export 'app_colors.dart';

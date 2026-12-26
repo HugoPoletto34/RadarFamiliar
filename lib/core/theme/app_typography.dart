@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Tipografia do Radar Familiar.
+/// Tipografia do Pino.
 /// Títulos mais pesados, corpo mais leve — o mesmo papel do design system
 /// do iLover, com a fonte padrão da plataforma.
 abstract final class AppTypography {

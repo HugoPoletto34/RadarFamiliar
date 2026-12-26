@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/auth/auth_redirect.dart';
-import '../../../core/theme/app_dimens.dart';
+import '../../../core/theme/theme.dart';
 import '../../../shared/widgets/error_box.dart';
 
 /// Login com Google ou e-mail e senha. Código de 6 dígitos só na confirmação
@@ -144,123 +145,182 @@ class _LoginScreenState extends State<LoginScreen> {
         ? 'Confirmar e-mail'
         : (_registerMode ? 'Criar conta' : 'Entrar');
 
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppDimens.spaceLg),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(
           children: [
-            if (!_awaitingEmailConfirm) ...[
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _signInWithGoogle,
-                icon: const Icon(Icons.g_mobiledata, size: 28),
-                label: const Text('Continuar com Google'),
-              ),
-              const SizedBox(height: 24),
-              Row(
+            const _BrandHeader(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(AppDimens.spaceLg),
                 children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  Text(title, style: Theme.of(context).textTheme.headlineSmall),
+                  const SizedBox(height: AppDimens.spaceLg),
+                  if (!_awaitingEmailConfirm) ...[
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _signInWithGoogle,
+                      icon: const Icon(Icons.g_mobiledata, size: 28),
+                      label: const Text('Continuar com Google'),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        const Expanded(child: Divider()),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            'ou e-mail e senha',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        const Expanded(child: Divider()),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                  TextField(
+                    controller: _email,
+                    enabled: !_awaitingEmailConfirm && !_busy,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(labelText: 'E-mail'),
+                  ),
+                  if (!_awaitingEmailConfirm) ...[
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _password,
+                      enabled: !_busy,
+                      obscureText: _obscurePassword,
+                      autofillHints: _registerMode
+                          ? const [AutofillHints.newPassword]
+                          : const [AutofillHints.password],
+                      decoration: InputDecoration(
+                        labelText: 'Senha',
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_awaitingEmailConfirm) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      'Enviamos um código de 6 dígitos para $_trimmedEmail. '
+                      'Digite-o abaixo para confirmar o cadastro.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _code,
+                      keyboardType: TextInputType.number,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      decoration: const InputDecoration(
+                        labelText: 'Código de confirmação',
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: _busy ? null : _submitPrimary,
                     child: Text(
-                      'ou e-mail e senha',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      _awaitingEmailConfirm
+                          ? 'Confirmar cadastro'
+                          : (_registerMode ? 'Cadastrar' : 'Entrar'),
                     ),
                   ),
-                  const Expanded(child: Divider()),
+                  if (_awaitingEmailConfirm)
+                    TextButton(
+                      onPressed: _busy ? null : _resendSignUpCode,
+                      child: const Text('Reenviar código'),
+                    ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () {
+                            if (_awaitingEmailConfirm) {
+                              setState(() {
+                                _awaitingEmailConfirm = false;
+                                _code.clear();
+                              });
+                            } else {
+                              _toggleMode();
+                            }
+                          },
+                    child: Text(
+                      _awaitingEmailConfirm
+                          ? 'Voltar'
+                          : (_registerMode
+                                ? 'Já tenho conta — entrar'
+                                : 'Não tenho conta — cadastrar'),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppDimens.spaceMd),
+                    ErrorBox(mensagem: _error!),
+                  ],
                 ],
               ),
-              const SizedBox(height: 24),
-            ],
-            TextField(
-              controller: _email,
-              enabled: !_awaitingEmailConfirm && !_busy,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(labelText: 'E-mail'),
             ),
-            if (!_awaitingEmailConfirm) ...[
-              const SizedBox(height: 16),
-              TextField(
-                controller: _password,
-                enabled: !_busy,
-                obscureText: _obscurePassword,
-                autofillHints: _registerMode
-                    ? const [AutofillHints.newPassword]
-                    : const [AutofillHints.password],
-                decoration: InputDecoration(
-                  labelText: 'Senha',
-                  suffixIcon: IconButton(
-                    onPressed: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            if (_awaitingEmailConfirm) ...[
-              const SizedBox(height: 16),
-              Text(
-                'Enviamos um código de 6 dígitos para $_trimmedEmail. '
-                'Digite-o abaixo para confirmar o cadastro.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _code,
-                keyboardType: TextInputType.number,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                decoration: const InputDecoration(
-                  labelText: 'Código de confirmação',
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _busy ? null : _submitPrimary,
-              child: Text(
-                _awaitingEmailConfirm
-                    ? 'Confirmar cadastro'
-                    : (_registerMode ? 'Cadastrar' : 'Entrar'),
-              ),
-            ),
-            if (_awaitingEmailConfirm)
-              TextButton(
-                onPressed: _busy ? null : _resendSignUpCode,
-                child: const Text('Reenviar código'),
-              ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () {
-                      if (_awaitingEmailConfirm) {
-                        setState(() {
-                          _awaitingEmailConfirm = false;
-                          _code.clear();
-                        });
-                      } else {
-                        _toggleMode();
-                      }
-                    },
-              child: Text(
-                _awaitingEmailConfirm
-                    ? 'Voltar'
-                    : (_registerMode
-                          ? 'Já tenho conta — entrar'
-                          : 'Não tenho conta — cadastrar'),
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppDimens.spaceMd),
-              ErrorBox(mensagem: _error!),
-            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: AppColors.primary,
+      padding: EdgeInsets.fromLTRB(
+        AppDimens.spaceLg,
+        MediaQuery.paddingOf(context).top + AppDimens.spaceLg,
+        AppDimens.spaceLg,
+        AppDimens.spaceXl,
+      ),
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppDimens.radiusLg),
+            child: Image.asset(
+              'assets/icon/pino-logo.png',
+              width: 96,
+              height: 96,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+          const SizedBox(height: AppDimens.spaceMd),
+          Text(
+            'Pino',
+            style: Theme.of(
+              context,
+            ).textTheme.headlineMedium?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: AppDimens.spaceXs),
+          Text(
+            'Compartilhe sua localização com quem você escolhe',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppColors.onPrimary.withValues(alpha: 0.85),
+            ),
+          ),
+        ],
       ),
     );
   }
