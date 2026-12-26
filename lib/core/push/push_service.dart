@@ -84,6 +84,8 @@ class PushService {
     final initial = await _messaging.getInitialMessage();
     if (initial != null) _open(pushDataOf(initial.data));
 
+    // O backend ainda envia pelo token FCM; FID entra numa migração própria.
+    // ignore: deprecated_member_use
     _tokenSub = _messaging.onTokenRefresh.listen((token) {
       unawaited(_register(token));
     });
@@ -91,6 +93,14 @@ class PushService {
       if (state.session != null) unawaited(syncToken());
     });
     await syncToken();
+  }
+
+  Future<void> dispose() async {
+    await _tokenSub?.cancel();
+    await _authSub?.cancel();
+    _tokenSub = null;
+    _authSub = null;
+    await _opens.close();
   }
 
   Future<void> syncToken() async {
@@ -120,6 +130,8 @@ class PushService {
           await Future<void>.delayed(const Duration(seconds: 3));
         }
       }
+      // O backend ainda envia pelo token FCM; FID entra numa migração própria.
+      // ignore: deprecated_member_use
       return _messaging.getToken();
     } on Object catch (e) {
       debugPrint('Token FCM indisponível: $e');
