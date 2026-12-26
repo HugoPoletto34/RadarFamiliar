@@ -259,7 +259,7 @@ function pushText(type: string, payload: Record<string, unknown>) {
       };
     default:
       return {
-        title: clean(payload.title) ?? "Radar Familiar",
+        title: clean(payload.title) ?? "Pino",
         body: clean(payload.body) ?? "Você tem uma nova notificação",
       };
   }

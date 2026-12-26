@@ -1,6 +1,8 @@
-# Radar Familiar
+# Radar Familiar (Pino)
 
 App Flutter (Android e iOS) para grupos de família e amigos compartilharem localização de forma consensual. Backend no Supabase (Postgres + PostGIS), push via FCM.
+
+O nome visível na loja e no aparelho é **Pino** (flavor `dev`: **Pino Dev**). Os IDs `br.com.radarfamiliar` e os schemes `radarfamiliar://` não mudam.
 
 Este repositório está no **Marco M0 (Fundação)**: app "olá mundo" com login por **Google** ou **e-mail e senha** (código de 6 dígitos só na confirmação do cadastro), flavors `dev` e `prod`, esquema inicial do banco com RLS, RPCs e testes pgTAP, e CI.
 
@@ -132,7 +134,7 @@ O botão de amigo simulado só aparece no flavor `dev`.
 ## Rodar no Android Studio
 
 1. Abra a pasta raiz `c:\Projetos\RadarFamiliar` (não a pasta `android/`), com os plugins Flutter e Dart instalados.
-2. No seletor de execução, escolha **Radar Familiar (dev)**. Ela vem da pasta `.run/` do repositório e já define:
+2. No seletor de execução, escolha **Pino (dev)**. Ela vem da pasta `.run/` do repositório e já define:
    - Build flavor: `dev`
    - Additional run args: `--dart-define-from-file=env/dev.json`
 3. Escolha o emulador ou o celular e clique em Run.

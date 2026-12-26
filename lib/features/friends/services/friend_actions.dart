@@ -8,7 +8,7 @@ import 'friend_service.dart';
 /// Texto do pedido de amizade. O link fica sozinho na linha: o WhatsApp não
 /// pode colar o scheme num domínio e descartar o código.
 String friendShareMessage({required String code, required String link}) {
-  return 'Adicione-me no Radar Familiar!\n\n'
+  return 'Adicione-me no Pino!\n\n'
       'Meu código: $code\n\n'
       '$link\n\n'
       'Baixe o app, crie sua conta e use "Adicionar amigo".';

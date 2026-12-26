@@ -51,7 +51,7 @@ PushText pushText(String type, Map<String, String> payload) {
       );
     default:
       return PushText(
-        title: _clean(payload['title']) ?? 'Radar Familiar',
+        title: _clean(payload['title']) ?? 'Pino',
         body: _clean(payload['body']) ?? 'Você tem uma nova notificação',
       );
   }

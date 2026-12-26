@@ -87,7 +87,7 @@ Future<bool> confirmBackgroundLocation(BuildContext context) async {
     builder: (context) => AlertDialog(
       title: const Text('Localização com o app fechado'),
       content: const Text(
-        'Para o grupo continuar vendo você quando o Radar Familiar '
+        'Para o grupo continuar vendo você quando o Pino '
         'não está na tela, o iPhone pede a permissão "Sempre". '
         'A posição só é enviada enquanto o compartilhamento estiver ligado.',
       ),

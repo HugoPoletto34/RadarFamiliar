@@ -56,12 +56,12 @@ android {
             dimension = "env"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            resValue("string", "app_name", "Radar Familiar Dev")
+            resValue("string", "app_name", "Pino Dev")
             manifestPlaceholders["mapsApiKey"] = mapsApiKey("dev")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "Radar Familiar")
+            resValue("string", "app_name", "Pino")
             manifestPlaceholders["mapsApiKey"] = mapsApiKey("prod")
         }
     }

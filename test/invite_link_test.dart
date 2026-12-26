@@ -25,6 +25,8 @@ void main() {
     final message = friendShareMessage(code: code, link: link);
     expect(link, 'radarfamiliar-dev://invite/ABCD2345');
     expect(message, contains('\n$link\n'));
+    expect(message, contains('Adicione-me no Pino!'));
+    expect(message, isNot(contains('Radar Familiar')));
     expect(message, isNot(contains('br.com.radarfamiliar')));
     expect(link, isNot(contains('?')));
   });

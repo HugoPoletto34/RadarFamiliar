@@ -87,7 +87,7 @@ port = 465
 user = "resend"
 pass = "env(SUPABASE_AUTH_SMTP_PASS)"
 admin_email = "nao-responda@SEU-DOMINIO"
-sender_name = "Radar Familiar"
+sender_name = "Pino"
 ```
 
 2. Rode a etapa 1 na raiz do repositório:
@@ -117,7 +117,7 @@ Pelo painel, o caminho equivalente é **Authentication → Emails → SMTP Setti
 
 ### 3.3 Templates (etapa 2)
 
-Os templates estão declarados em `supabase-prod/supabase/config.toml`, com assunto "Seu código do Radar Familiar" e corpo `supabase-prod/supabase/templates/otp.html`, que tem o `{{ .Token }}`. Depois que a etapa 1 passar:
+Os templates estão declarados em `supabase-prod/supabase/config.toml`, com assunto "Seu código do Pino" e corpo `supabase-prod/supabase/templates/otp.html`, que tem o `{{ .Token }}`. Depois que a etapa 1 passar:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\supabase\push-prod-auth.ps1 -Etapa templates

@@ -1,10 +1,12 @@
-# AGENTS.md — Radar Familiar
+# AGENTS.md — Radar Familiar (Pino)
 
 Guia operacional para agentes e humanos. Leia isto antes de alterar o código.
 
 ## O que é este projeto
 
 App Flutter para grupos de família e amigos compartilharem localização de forma consensual. Backend no Supabase (Postgres + PostGIS). Push via FCM, só quando os arquivos do Firebase existirem.
+
+O nome visível do app é **Pino** (flavor `dev`: **Pino Dev**). IDs de loja, schemes e referências do Supabase continuam `br.com.radarfamiliar` / `radarfamiliar://`.
 
 O padrão de código segue o **Meu Kapital** (feature-first, `AppScope`, telas e serviços) e o design system do **iLover** (tokens em `lib/core/theme/`).
 

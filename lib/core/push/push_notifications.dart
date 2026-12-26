@@ -7,7 +7,7 @@ import 'push_copy.dart';
 
 /// Mesmo id enviado pela Edge Function e declarado no AndroidManifest.
 const pushChannelId = 'radar_familiar';
-const pushChannelName = 'Radar Familiar';
+const pushChannelName = 'Pino';
 const pushChannelDescription = 'Avisos de grupos e alertas.';
 
 const _androidIcon = '@drawable/ic_stat_radar';

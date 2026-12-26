@@ -49,6 +49,12 @@ void main() {
     expect(text.body, 'Tudo bem');
   });
 
+  test('tipo desconhecido sem título usa o nome do app', () {
+    final text = pushText('outro', {});
+    expect(text.title, 'Pino');
+    expect(text.body, 'Você tem uma nova notificação');
+  });
+
   test('payload do toque volta inteiro', () {
     const data = {'type': 'member_joined', 'group_id': 'abc'};
     expect(decodePushPayload(encodePushPayload(data)), data);
