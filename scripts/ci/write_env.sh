@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Gera env/<flavor>.json (lido pelo --dart-define-from-file e pelo Gradle) e
 # ios/Flutter/Secrets.xcconfig (chave do Google Maps no iOS) a partir das
-# variáveis do Codemagic. Nada disso vai para o git.
+# variáveis do CI (GitHub Actions environment cicd, ou Codemagic grupo
+# radar_prod). Nada disso vai para o git.
 #
 # Uso: bash scripts/ci/write_env.sh prod
 set -euo pipefail
 
 FLAVOR="${1:?informe o flavor (dev ou prod)}"
 
-: "${SUPABASE_URL:?defina SUPABASE_URL no grupo de variáveis do Codemagic}"
-: "${SUPABASE_PUBLISHABLE_KEY:?defina SUPABASE_PUBLISHABLE_KEY no grupo de variáveis do Codemagic}"
+: "${SUPABASE_URL:?defina SUPABASE_URL (GitHub: Settings → Environments → cicd; Codemagic: grupo radar_prod)}"
+: "${SUPABASE_PUBLISHABLE_KEY:?defina SUPABASE_PUBLISHABLE_KEY (GitHub: Settings → Environments → cicd; Codemagic: grupo radar_prod)}"
 
 case "$SUPABASE_URL" in
   https://*) ;;

@@ -1,6 +1,11 @@
 # CI/CD do Radar Familiar no Codemagic, a partir do codemagic.yaml do ilover-mobile.
 # Passo a passo de configuração (Apple, Google Play, Supabase, variáveis): docs/codemagic.md.
 #
+# Os deploys automáticos passaram para o GitHub Actions (.github/workflows/deploy.yml).
+# Os trechos `triggering:` abaixo ficam comentados para o Codemagic não disparar
+# em push na main / tags v* (evita build duplicada). Os workflows continuam
+# disponíveis para disparo manual no painel.
+#
 # Só o flavor prod é publicado: o dev aponta para o Supabase local (10.0.2.2) e
 # só faz sentido no emulador.
 
@@ -20,11 +25,12 @@ workflows:
     max_build_duration: 20
     environment:
       flutter: stable
-    triggering:
-      events:
-        - push
-        - pull_request
-      cancel_previous_builds: true
+    # triggering desligado: checagens automáticas ficam no .github/workflows/ci.yml.
+    # triggering:
+    #   events:
+    #     - push
+    #     - pull_request
+    #   cancel_previous_builds: true
     scripts:
       - *pub_get
       - name: flutter analyze
@@ -49,17 +55,18 @@ workflows:
       vars:
         PACKAGE_NAME: "br.com.radarfamiliar"
         IS_BETA: "false"
-    triggering:
-      events:
-        - push
-        - tag
-      branch_patterns:
-        - pattern: main
-          include: true
-      tag_patterns:
-        - pattern: "v*"
-          include: true
-      cancel_previous_builds: true
+    # triggering desligado: deploy automático é o job build-android do GitHub Actions.
+    # triggering:
+    #   events:
+    #     - push
+    #     - tag
+    #   branch_patterns:
+    #     - pattern: main
+    #       include: true
+    #   tag_patterns:
+    #     - pattern: "v*"
+    #       include: true
+    #   cancel_previous_builds: true
     scripts:
       - *write_env_prod
       - name: Assinatura Android
@@ -134,17 +141,18 @@ workflows:
         IS_BETA: "false"
         BUNDLE_ID: "br.com.radarfamiliar"
         IOS_APPLE_ID: "6831807632"
-    triggering:
-      events:
-        - push
-        - tag
-      branch_patterns:
-        - pattern: main
-          include: true
-      tag_patterns:
-        - pattern: "v*"
-          include: true
-      cancel_previous_builds: true
+    # triggering desligado: deploy automático é o job build-ios do GitHub Actions.
+    # triggering:
+    #   events:
+    #     - push
+    #     - tag
+    #   branch_patterns:
+    #     - pattern: main
+    #       include: true
+    #   tag_patterns:
+    #     - pattern: "v*"
+    #       include: true
+    #   cancel_previous_builds: true
     scripts:
       - name: Keychain
         script: keychain initialize

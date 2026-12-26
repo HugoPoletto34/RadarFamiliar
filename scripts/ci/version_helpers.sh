@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Funções auxiliares de versionamento dos workflows Android e iOS do
-# codemagic.yaml (mesma lógica do ilover-mobile). Ver docs/codemagic.md.
+# GitHub Actions (.github/workflows/deploy.yml) e do codemagic.yaml
+# (mesma lógica do ilover-mobile). Ver docs/codemagic.md.
 #
 # Uso:
 #   source scripts/ci/version_helpers.sh

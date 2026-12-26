@@ -1,22 +1,77 @@
-# Publicação: Supabase na nuvem, Codemagic, App Store e Play Store
+# Publicação: GitHub Actions, Supabase, App Store e Play Store
 
-O `codemagic.yaml` segue o modelo do `ilover-mobile`: as mesmas etapas de keychain e assinatura e o mesmo cálculo de versão (`scripts/ci/version_helpers.sh`, copiado de lá). A diferença é que aqui existem os flavors `dev` e `prod`, e só o `prod` é publicado.
+O deploy automático segue o modelo do `ilover-mobile` (`.github/workflows/main.yml`): GitHub Actions na `main`, secrets no environment **`cicd`**, iOS no TestFlight, Android só como artifact (sem Play). A diferença é que aqui existem os flavors `dev` e `prod`, e só o `prod` é publicado. Não há job de backend (Supabase/Firebase): ver `AGENTS.md`.
+
+O flavor `dev` aponta para o Supabase local (`10.0.2.2`) e serve só no emulador. Por isso ele não tem workflow de loja.
+
+## CI/CD no GitHub Actions
+
+Em todo push na `main` (e via **Run workflow**), [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) (`name: Deploy`) executa em paralelo:
+
+1. **Android** (`build-android`, `ubuntu-latest`): gera APK release do flavor `prod` e sobe o artifact `android-apk`. Sem publicação na Play Store.
+2. **iOS** (`build-ios`, `macos-15`, Xcode 26.3): gera IPA `prod` assinado, publica no TestFlight e sobe o artifact `ios-ipa`.
+
+Checagens (`analyze`, `test`, APK debug `dev`, simulador iOS, pgTAP) continuam em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), que **não** publica.
+
+`concurrency.group: deploy-main` com `cancel-in-progress: false` evita que um push rápido aborte um upload de TestFlight em andamento.
+
+Os triggers automáticos do Codemagic (`push` em `main` / tags `v*`) estão desligados para não duplicar build number. Os workflows em [`codemagic.yaml`](../codemagic.yaml) continuam disponíveis para disparo **manual** no painel.
+
+Flutter pinado em **3.44.6** (mesmo do `ci.yml`). `IS_BETA: "false"`. Bundle iOS: `br.com.radarfamiliar`. Apple ID: `6831807632`.
+
+### Secrets (Environment `cicd`)
+
+Os secrets ficam no **Environment** `cicd` (Settings → Environments → cicd), **não** em Repository secrets. Cada job de deploy declara `environment: cicd`.
+
+Crie o environment `cicd` se ainda não existir, e adicione:
+
+| Secret | Obrigatório | Uso |
+| --- | --- | --- |
+| `SUPABASE_URL` | sim | URL `https://…supabase.co` do projeto na nuvem |
+| `SUPABASE_PUBLISHABLE_KEY` | sim | Publishable key (`sb_publishable_…` ou `anon`). Nunca a secret key |
+| `GOOGLE_MAPS_API_KEY` | não | Maps SDK Android/iOS; sem ela o app usa OpenStreetMap |
+| `APP_STORE_CONNECT_ISSUER_ID` | iOS | Issuer ID da API key (Users and Access → Integrations) |
+| `APP_STORE_CONNECT_KEY_IDENTIFIER` | iOS | Key ID da API key (papel **App Manager**) |
+| `APP_STORE_CONNECT_PRIVATE_KEY` | iOS | Conteúdo do arquivo `.p8` |
+| `CERTIFICATE_PRIVATE_KEY` | iOS | Chave privada do certificado iOS Distribution (PEM) |
+
+Não é necessário secret do Play Console: o Android no Actions só gera APK como artifact. A **secret key** do Supabase (antiga `service_role`) **não** entra no environment.
+
+O `scripts/ci/write_env.sh prod` gera `env/prod.json` e `ios/Flutter/Secrets.xcconfig` durante a build (fora do git) a partir desses secrets.
+
+### Versionamento
+
+Lógica: [`scripts/ci/version_helpers.sh`](../scripts/ci/version_helpers.sh). O `pubspec.yaml` é só referência local; em CI o número é recalculado e nunca deve ser alterado sem pedido explícito.
+
+- **iOS:** maior entre TestFlight (`--platform IOS --all-versions`), App Store, `pubspec.yaml` e `GITHUB_RUN_NUMBER`, mais 1.
+- **Android:** maior entre `pubspec.yaml` e `GITHUB_RUN_NUMBER`, mais 1.
+
+Build name: `MAJOR.MINOR` do `pubspec.yaml` + esse número (ex.: `1.0.7`). Com `IS_BETA: "true"` ficaria `1.0.7-beta`. `validate_build_number` falha se o número não for estritamente maior que o já conhecido.
+
+### Assinatura iOS no Actions
+
+1. `keychain initialize`
+2. `app-store-connect fetch-signing-files br.com.radarfamiliar --type IOS_APP_STORE --create`
+3. `keychain add-certificates`
+4. `xcode-project use-profiles --project ios/Runner.xcodeproj --export-options-plist="$RUNNER_TEMP/export_options.plist"` — o CLI casa o perfil pelo bundle id das configs `Release-prod` / scheme `prod`; não há flag `--flavor`.
+5. `flutter build ipa --release --flavor prod … --export-options-plist=…`
+6. `app-store-connect publish --path <ipa>`
+
+## Codemagic (só manual)
 
 | Workflow | Quando roda | O que faz |
 | --- | --- | --- |
-| `checks` | push e pull request | `flutter analyze` e `flutter test` (Linux) |
-| `android-prod` | **push em `main`**, tag `v*` ou manual | AAB e APK universal `prod` assinados (`radar_upload`); sem publicação automática no Play |
-| `ios-prod` | **push em `main`**, tag `v*` ou manual | IPA `prod` assinado e enviado para o TestFlight |
-
-O flavor `dev` aponta para o Supabase local (`10.0.2.2`) e serve só no emulador. Por isso ele não tem workflow.
+| `checks` | **manual** | `flutter analyze` e `flutter test` (Linux) |
+| `android-prod` | **manual** | AAB e APK universal `prod` assinados (`radar_upload`); sem publicação automática no Play |
+| `ios-prod` | **manual** | IPA `prod` assinado e enviado para o TestFlight |
 
 ## Ordem
 
 1. Supabase na nuvem (seção 1). Sem ele, a build de produção não tem backend.
 2. Tirar o app da dependência das RPCs do protótipo (seção 1.5). Sem isso, a build de produção abre e falha no mapa.
-3. Repositório remoto e Codemagic (seção 2).
-4. Apple: App ID, app no App Store Connect, assinatura (seção 3), depois a primeira build `ios-prod` para o TestFlight.
-5. Google Play (seção 4), depois a primeira build `android-prod`.
+3. Environment GitHub `cicd` com os secrets da tabela acima, depois o primeiro push na `main` (ou **Run workflow**).
+4. Apple: App ID, app no App Store Connect, assinatura (seção 3); o job `build-ios` envia ao TestFlight.
+5. Google Play (seção 4): o primeiro `.aab` ainda é manual (Codemagic `android-prod` ou build local). O Actions só gera APK.
 6. Opcionais: chave do Google Maps e Firebase/push (seção 5).
 
 ## 1. Supabase na nuvem (região São Paulo)
@@ -31,7 +86,7 @@ O flavor `dev` aponta para o Supabase local (`10.0.2.2`) e serve só no emulador
 3. Em **Settings → API Keys**, copie:
    - **Project URL**, que vira `SUPABASE_URL`.
    - **Publishable key** (`sb_publishable_...`), que vira `SUPABASE_PUBLISHABLE_KEY`. Ela pode ir no app, porque quem protege os dados é o RLS. Também funciona a chave legada `anon`.
-   - A **secret key** (antiga `service_role`) **não** é usada: o projeto não tem Edge Functions, e o app nunca deve recebê-la. Não a coloque no Codemagic nem em `env/*.json`.
+   - A **secret key** (antiga `service_role`) **não** é usada: o projeto não tem Edge Functions, e o app nunca deve recebê-la. Não a coloque no environment `cicd`, no Codemagic nem em `env/*.json`.
 
 No plano Free, um projeto sem uso por 7 dias é pausado e não há backup point-in-time. Para usuários reais, avalie o plano Pro.
 
@@ -58,7 +113,7 @@ Guia completo: [auth.md](auth.md). Resumo no painel **Authentication**:
 3. **Emails → Templates**, em **Confirm sign up** (e recuperação, se usar): assunto `Seu código do Pino`, corpo `supabase/templates/otp.html` com `{{ .Token }}` — o código de 6 dígitos só na **confirmação do cadastro**.
 4. **SMTP (obrigatório para usuários reais):** Resend ou Brevo com remetente de **domínio verificado** (não `@gmail.com` como remetente). Gmail direto no Supabase só serve para teste pontual com senha de app. Ver [supabase-prod.md](supabase-prod.md).
 
-### 1.4 `env/prod.json` (local) e variáveis do Codemagic
+### 1.4 `env/prod.json` (local) e variáveis de CI
 
 Para rodar contra a nuvem na sua máquina, copie `env/prod.example.json` para `env/prod.json` (ele fica fora do git) e preencha:
 
@@ -75,13 +130,13 @@ Para rodar contra a nuvem na sua máquina, copie `env/prod.example.json` para `e
 flutter run --flavor prod --dart-define-from-file=env/prod.json
 ```
 
-No Codemagic, os mesmos valores ficam no grupo `radar_prod` (seção 2). O `scripts/ci/write_env.sh` gera `env/prod.json` e `ios/Flutter/Secrets.xcconfig` durante a build, e falha se faltar `SUPABASE_URL` ou `SUPABASE_PUBLISHABLE_KEY`, ou se a URL de produção não for `https://`.
+No GitHub Actions, os mesmos valores ficam no environment `cicd` (seção acima). No Codemagic (manual), no grupo `radar_prod` (seção 2). O `scripts/ci/write_env.sh` gera `env/prod.json` e `ios/Flutter/Secrets.xcconfig` durante a build, e falha se faltar `SUPABASE_URL` ou `SUPABASE_PUBLISHABLE_KEY`, ou se a URL de produção não for `https://`.
 
 ### 1.5 Antes da primeira build de produção: RPCs do protótipo
 
 Resolvido: `proto_set_sharing` está na migration `20261105100004_proto_production.sql`. Amizades e convites de grupo estão em `20261120000000_friends.sql` (`proto_ensure_group` foi removido). As funções `dev_*` (amigos simulados) continuam só no seed, e os botões delas só aparecem no flavor `dev`.
 
-## 2. Repositório e Codemagic
+## 2. Repositório e Codemagic (fallback manual)
 
 1. **Repositório remoto:** o Codemagic lê o código do GitHub, GitLab ou Bitbucket, e hoje o projeto está só nesta máquina. Crie um repositório **privado** (por exemplo `HugoPoletto34/radar-familiar`), depois `git remote add origin ...` e `git push -u origin main`.
 2. Em [codemagic.io](https://codemagic.io), entre com a mesma conta do ilover. Em **Add application**, escolha o repositório e o tipo Flutter, com configuração por **codemagic.yaml**.
@@ -100,9 +155,9 @@ Resolvido: `proto_set_sharing` está na migration `20261105100004_proto_producti
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` | opcional; JSON da service account do Play Console |
 
 6. No `codemagic.yaml`, preencha `IOS_APPLE_ID` com o Apple ID numérico do app, depois de criá-lo no App Store Connect.
-7. Para disparar builds de loja: **push em `main`** (como no Meu Kapital), ou tag `git tag v1.0.0 && git push origin v1.0.0`, ou **Start new build** no painel.
+7. Para disparar builds de loja no Codemagic: **Start new build** no painel (os triggers de push/tag estão desligados). O caminho automático é o push na `main` no GitHub Actions.
 
-O build number é sempre o maior entre loja, `pubspec.yaml` e contador do Codemagic, mais 1. O build name é `MAJOR.MINOR` do `pubspec.yaml` mais esse número (por exemplo `1.0.7`). Com `IS_BETA: "true"`, fica `1.0.7-beta`, como no ilover.
+O build number no Codemagic é o maior entre loja, `pubspec.yaml` e contador do Codemagic, mais 1 — a mesma família de `scripts/ci/version_helpers.sh` usada no Actions.
 
 ### Criar keystore `radar_upload` no Codemagic
 
