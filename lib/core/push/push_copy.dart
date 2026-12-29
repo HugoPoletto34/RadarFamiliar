@@ -49,6 +49,11 @@ PushText pushText(String type, Map<String, String> payload) {
         title: 'Alerta sobre você',
         body: _alertBody(watcher, place),
       );
+    case 'integration_token_created':
+      return PushText(
+        title: 'Novo token de integração',
+        body: _tokenCreatedBody(_clean(payload['token_name'])),
+      );
     default:
       return PushText(
         title: _clean(payload['title']) ?? 'Pino',
@@ -64,6 +69,15 @@ String _groupInviteBody(String? inviter, String? group) {
   if (inviter != null) return '$inviter convidou você para um grupo';
   if (group != null) return 'Você foi convidado para $group';
   return 'Você recebeu um convite de grupo';
+}
+
+String _tokenCreatedBody(String? name) {
+  if (name != null) {
+    return 'O token "$name" foi criado na sua conta. '
+        'Se não foi você, revogue-o em Integrações.';
+  }
+  return 'Um token de integração foi criado na sua conta. '
+      'Se não foi você, revogue-o em Integrações.';
 }
 
 String _alertBody(String? watcher, String? place) {

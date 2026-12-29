@@ -257,6 +257,15 @@ function pushText(type: string, payload: Record<string, unknown>) {
         title: "Alerta sobre você",
         body: alertBody(watcher, place),
       };
+    case "integration_token_created": {
+      const tokenName = clean(payload.token_name);
+      return {
+        title: "Novo token de integração",
+        body: tokenName
+          ? `O token "${tokenName}" foi criado na sua conta. Se não foi você, revogue-o em Integrações.`
+          : "Um token de integração foi criado na sua conta. Se não foi você, revogue-o em Integrações.",
+      };
+    }
     default:
       return {
         title: clean(payload.title) ?? "Pino",

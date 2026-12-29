@@ -7,6 +7,7 @@ import 'core/push/push_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/screens/auth_gate.dart';
 import 'features/friends/services/friend_service.dart';
+import 'features/integracoes/services/integracao_service.dart';
 import 'features/radar/services/radar_service.dart';
 
 /// Widget raiz da aplicação.
@@ -15,12 +16,14 @@ class RadarFamiliarApp extends StatelessWidget {
     super.key,
     required this.radarService,
     required this.friendService,
+    required this.integracaoService,
     required this.locationService,
     this.pushService,
   });
 
   final RadarService radarService;
   final FriendService friendService;
+  final IntegracaoService integracaoService;
   final LocationService locationService;
   final PushService? pushService;
 
@@ -29,6 +32,7 @@ class RadarFamiliarApp extends StatelessWidget {
     return AppScope(
       radarService: radarService,
       friendService: friendService,
+      integracaoService: integracaoService,
       locationService: locationService,
       pushService: pushService,
       child: MaterialApp(

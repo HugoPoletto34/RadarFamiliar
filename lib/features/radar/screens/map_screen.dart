@@ -11,6 +11,7 @@ import '../../../core/push/push_service.dart';
 import '../../../core/theme/theme.dart';
 import '../../friends/screens/add_friend_screen.dart';
 import '../../friends/screens/friends_screen.dart';
+import '../../integracoes/screens/integracoes_screen.dart';
 import '../controllers/radar_controller.dart';
 import '../widgets/avatar_style.dart';
 import '../widgets/map/google_radar_map.dart';
@@ -144,6 +145,12 @@ class _MapScreenState extends State<MapScreen> {
     await Navigator.of(
       context,
     ).push<void>(MaterialPageRoute(builder: (_) => const FriendsScreen()));
+  }
+
+  Future<void> _openIntegracoes() async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const IntegracoesScreen()));
   }
 
   Future<void> _openMembers() async {
@@ -297,6 +304,7 @@ class _MapScreenState extends State<MapScreen> {
                         membersCount: c.friends.length + (c.hasGroup ? 1 : 0),
                         onFriends: _openFriends,
                         onMembers: _openMembers,
+                        onIntegracoes: _openIntegracoes,
                         onSignOut: _signOut,
                       ),
                     ],
@@ -468,7 +476,7 @@ class _GroupCard extends StatelessWidget {
   }
 }
 
-enum _MenuAction { friends, members, signOut }
+enum _MenuAction { friends, members, integracoes, signOut }
 
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
@@ -526,12 +534,14 @@ class _MapMenu extends StatelessWidget {
     required this.membersCount,
     required this.onFriends,
     required this.onMembers,
+    required this.onIntegracoes,
     required this.onSignOut,
   });
 
   final int membersCount;
   final VoidCallback onFriends;
   final VoidCallback onMembers;
+  final VoidCallback onIntegracoes;
   final VoidCallback onSignOut;
 
   @override
@@ -554,6 +564,7 @@ class _MapMenu extends StatelessWidget {
         onSelected: (action) => switch (action) {
           _MenuAction.friends => onFriends(),
           _MenuAction.members => onMembers(),
+          _MenuAction.integracoes => onIntegracoes(),
           _MenuAction.signOut => onSignOut(),
         },
         constraints: const BoxConstraints(minWidth: 240),
@@ -569,6 +580,10 @@ class _MapMenu extends StatelessWidget {
               label: 'Membros do grupo',
               trailing: membersCount > 0 ? '$membersCount' : null,
             ),
+          ),
+          const PopupMenuItem(
+            value: _MenuAction.integracoes,
+            child: _MenuRow(icon: Icons.vpn_key_outlined, label: 'Integrações'),
           ),
           const PopupMenuDivider(),
           PopupMenuItem(

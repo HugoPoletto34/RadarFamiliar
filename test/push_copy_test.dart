@@ -34,6 +34,15 @@ void main() {
     expect(text.body, 'Ana convidou você para Família');
   });
 
+  test('token de integração criado', () {
+    final text = pushText('integration_token_created', {
+      'token_name': 'assistente-pino',
+    });
+    expect(text.title, 'Novo token de integração');
+    expect(text.body, contains('assistente-pino'));
+    expect(text.body, contains('Integrações'));
+  });
+
   test('alerta com quem criou e o lugar', () {
     final text = pushText('alert_created_about_you', {
       'watcher_name': 'Bruno',

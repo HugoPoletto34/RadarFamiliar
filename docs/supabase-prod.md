@@ -23,7 +23,7 @@ Enquanto os templates não sobem, o e-mail de confirmação de cadastro pode ir 
 | Settings → API Keys → **Project URL** | URL | `SUPABASE_URL` |
 | Settings → API Keys → **Publishable key** (`sb_publishable_...`), ou a legada **anon** | chave pública | `SUPABASE_PUBLISHABLE_KEY` |
 
-A **secret key** / `service_role` não é usada: o projeto não tem Edge Functions. Não a coloque no app, no `env/*.json`, no Codemagic nem no chat.
+A **secret key** / `service_role` **não entra no app**, no `env/*.json`, no Codemagic nem no chat. As Edge Functions (`send-push`, `integration-api`) usam os segredos automáticos `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` só no runtime da Function. `send-push` ainda precisa do `FIREBASE_SERVICE_ACCOUNT` (conta de serviço do Firebase) no painel da Function.
 
 ## 2. Migrations
 
@@ -155,3 +155,29 @@ flutter run --flavor prod --dart-define-from-file=env/prod.json
 O `env/prod.json` fica fora do git. No Codemagic, os mesmos valores vão no grupo `radar_prod`.
 
 As RPCs que o app chama ao abrir o mapa (`proto_set_sharing`, `get_group_locations`, `ingest_location`, amizade e grupos) estão todas nas migrations. Se aparecer `PGRST202 ... not in schema cache`, confira com `supabase migration list --remote=<ref>` se a última migration subiu.
+
+## 5. Edge Functions
+
+O projeto tem duas Functions. **Não rode estes comandos sem pedido explícito.**
+
+| Function | JWT | Quem chama | Segredos |
+| --- | --- | --- | --- |
+| `send-push` | `verify_jwt = true` | gatilho da fila `notifications_outbox` (service role) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (automáticos), `FIREBASE_SERVICE_ACCOUNT` |
+| `integration-api` | `verify_jwt = false` (valida o próprio Bearer `pino_`) | automações / IA com token de Integrações | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (automáticos) |
+
+A service role **não** é usada pelo app Flutter. A Function `integration-api` chama RPCs `integration_*` concedidas só a `service_role` e **não** lê `last_locations` direto.
+
+Deploy (quando o Hugo for aplicar na nuvem):
+
+```powershell
+supabase login
+supabase link --project-ref xccwmeuubelmopifwtpk
+supabase db push --remote --dry-run
+supabase db push --remote
+supabase functions deploy send-push
+supabase functions deploy integration-api --no-verify-jwt
+```
+
+`--no-verify-jwt` no `integration-api` é obrigatório: o Bearer é o token `pino_`, não um JWT do Auth. Sem isso o gateway rejeita o pedido antes da Function.
+
+Documentação da API: [integration-api.md](integration-api.md). No app: menu do mapa → **Integrações** → **Novo token**.
