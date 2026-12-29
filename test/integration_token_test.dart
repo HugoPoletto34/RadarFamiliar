@@ -68,6 +68,10 @@ void main() {
       IntegrationToken.scopeLabel(IntegrationToken.scopeLocationRead),
       'Ver localização',
     );
+    expect(
+      IntegrationToken.scopeLabel(IntegrationToken.scopeTripStart),
+      'Iniciar viagem até um destino',
+    );
     expect(IntegrationToken.expiryLabel(90), '90 dias');
     expect(IntegrationToken.expiryLabel(365), '1 ano');
   });

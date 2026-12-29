@@ -19,6 +19,7 @@ class _TokenFormDialogState extends State<TokenFormDialog> {
   late final TextEditingController _nameController;
   late bool _location;
   late bool _stopSharing;
+  late bool _tripStart;
   late bool _allGroups;
   late final Set<String> _selectedGroups;
   late int _expiresInDays;
@@ -36,6 +37,7 @@ class _TokenFormDialogState extends State<TokenFormDialog> {
     );
     _location = existing?.canReadLocation ?? false;
     _stopSharing = existing?.canStopSharing ?? false;
+    _tripStart = existing?.canStartTrip ?? false;
     final restricted = existing?.allowedGroupIds;
     _allGroups = restricted == null || restricted.isEmpty;
     _selectedGroups = {...?restricted};
@@ -52,6 +54,7 @@ class _TokenFormDialogState extends State<TokenFormDialog> {
     IntegrationToken.scopeRead,
     if (_location) IntegrationToken.scopeLocationRead,
     if (_stopSharing) IntegrationToken.scopeSharingStop,
+    if (_tripStart) IntegrationToken.scopeTripStart,
   ];
 
   List<String>? get _allowedGroupIds {
@@ -156,6 +159,37 @@ class _TokenFormDialogState extends State<TokenFormDialog> {
                 value: _stopSharing,
                 onChanged: (value) => setState(() => _stopSharing = value),
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Iniciar viagem até um destino'),
+                subtitle: const Text(
+                  'Desligado por padrão. O assistente pode começar '
+                  'uma viagem “até chegar” no seu nome. Não cria Trajeto '
+                  'automático nem lê Casa/Trabalho.',
+                ),
+                value: _tripStart,
+                onChanged: (value) => setState(() => _tripStart = value),
+              ),
+              if (_tripStart)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppDimens.spaceSm),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.tertiarySoft,
+                      borderRadius: BorderRadius.circular(AppDimens.radiusMd),
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.all(AppDimens.spaceSm + 4),
+                      child: Text(
+                        'Atenção: o assistente passa a poder iniciar o '
+                        'compartilhamento da sua posição em tempo real, com '
+                        'precisão exata, até um destino. Você recebe um aviso '
+                        'no celular e pode parar na hora. Só ligue se confiar '
+                        'nesse serviço.',
+                      ),
+                    ),
+                  ),
+                ),
               const SizedBox(height: AppDimens.spaceSm),
               Text('Grupos', style: theme.textTheme.labelMedium),
               SwitchListTile(

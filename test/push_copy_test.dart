@@ -53,6 +53,38 @@ void main() {
     expect(text.body, 'Hugo chegou.');
   });
 
+  test('viagem até o destino com ETA', () {
+    final text = pushText('destination_trip_started', {
+      'member_name': 'Hugo',
+      'dest_label': 'Rua Augusto dos Anjos, 330',
+      'eta_at': DateTime(2026, 12, 29, 21, 15).toIso8601String(),
+    });
+    expect(text.title, 'A caminho');
+    expect(
+      text.body,
+      contains('Hugo está indo para Rua Augusto dos Anjos, 330'),
+    );
+    expect(text.body, contains('chegada prevista ~'));
+  });
+
+  test('chegou no destino', () {
+    final text = pushText('destination_trip_arrived', {'member_name': 'Hugo'});
+    expect(text.body, 'Hugo chegou');
+  });
+
+  test('compartilhamento encerrado', () {
+    final text = pushText('destination_trip_ended', {'member_name': 'Hugo'});
+    expect(text.body, contains('encerrado'));
+  });
+
+  test('viagem iniciada pelo assistente', () {
+    final text = pushText('destination_trip_device', {
+      'dest_label': 'Rua Augusto dos Anjos, 330',
+    });
+    expect(text.title, 'Viagem iniciada pelo assistente');
+    expect(text.body, contains('Parar'));
+  });
+
   test('token de integração criado', () {
     final text = pushText('integration_token_created', {
       'token_name': 'assistente-pino',

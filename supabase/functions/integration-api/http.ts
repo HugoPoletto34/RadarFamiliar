@@ -43,6 +43,26 @@ const ROUTES: Omit<Route, "params">[] = [
     name: "stopAllSharing",
     scope: "sharing:stop",
   },
+  { method: "GET", pattern: "/contacts", name: "listContacts", scope: "read" },
+  {
+    method: "POST",
+    pattern: "/places/search",
+    name: "searchPlaces",
+    scope: "trip:start",
+  },
+  { method: "POST", pattern: "/trips", name: "startTrip", scope: "trip:start" },
+  {
+    method: "GET",
+    pattern: "/trips/current",
+    name: "currentTrip",
+    scope: "trip:start",
+  },
+  {
+    method: "POST",
+    pattern: "/trips/current/stop",
+    name: "stopCurrentTrip",
+    scope: null,
+  },
 ];
 
 const PREFIXES = [
@@ -181,6 +201,20 @@ export function mapRpcError(message: string): {
       status: 401,
       error: "unauthorized",
       message: "Token inválido ou ausente.",
+    };
+  }
+  if (text.includes("trip_active")) {
+    return {
+      status: 409,
+      error: "trip_active",
+      message: "Já existe uma viagem ou trajeto em andamento.",
+    };
+  }
+  if (text.includes("not_a_contact")) {
+    return {
+      status: 400,
+      error: "not_a_contact",
+      message: "Só dá para compartilhar com contatos existentes.",
     };
   }
   return {

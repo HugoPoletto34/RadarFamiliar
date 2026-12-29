@@ -79,6 +79,49 @@ class TrajetoNative {
     }
   }
 
+  Future<void> startDestTrip({
+    required String tripId,
+    required double lat,
+    required double lng,
+    required int radiusM,
+    required String label,
+    required String expiresAt,
+  }) async {
+    if (!_supported) return;
+    try {
+      await _channel.invokeMethod<void>('startDestTrip', {
+        'tripId': tripId,
+        'lat': lat,
+        'lng': lng,
+        'radiusM': radiusM,
+        'label': label,
+        'expiresAt': expiresAt,
+      });
+    } on Object catch (e) {
+      debugPrint('iniciar viagem nativa: $e');
+    }
+  }
+
+  Future<void> stopDestTrip({bool endOnServer = true}) async {
+    if (!_supported) return;
+    try {
+      await _channel.invokeMethod<void>('stopDestTrip', {
+        'endOnServer': endOnServer,
+      });
+    } on Object catch (e) {
+      debugPrint('parar viagem nativa: $e');
+    }
+  }
+
+  Future<bool> isDestTripActive() async {
+    if (!_supported) return false;
+    try {
+      return await _channel.invokeMethod<bool>('isDestTripActive') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
   Future<String> manufacturer() async {
     if (!_isAndroid) return '';
     try {

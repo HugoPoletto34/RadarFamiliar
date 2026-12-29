@@ -60,3 +60,5 @@ Em **App Review Information** (ou notas da versão), informe:
 Privacidade e URLs: [privacidade](privacidade.html) e demais docs em `docs/`.
 
 Trajeto automático (opcional): o revisor pode ignorar o recurso. Se testar, use um grupo Família, marque dois pontos no mapa (Casa e Trabalho) e aceite **Sempre** na localização. Notas completas e roteiro do vídeo: [trajeto-automatico.md](trajeto-automatico.md).
+
+Compartilhar até chegar (opcional): menu do mapa → **Compartilhar até chegar**, buscar um endereço, escolher um contato e iniciar. A posição é compartilhada só até o destino (~200 m), até o prazo ou até Parar. Notas: [compartilhar-ate-chegar.md](compartilhar-ate-chegar.md).

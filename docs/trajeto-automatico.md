@@ -44,8 +44,9 @@ minuto.
 > escolhidos durante o trajeto (no máximo 90 minutos) e para ao chegar, ao
 > voltar, ao tocar em Parar ou ao expirar o prazo. Sem o trajeto automático
 > ligado, o Pino não rastreia em segundo plano além do compartilhamento
-> manual já existente, que o usuário liga na hora. Não há histórico de
-> trajetos.
+> manual já existente, que o usuário liga na hora, e da viagem opcional
+> “Compartilhar até chegar” (também ligada na hora, até um destino). Não há
+> histórico de trajetos.
 
 **Vídeo (até ~30 s):**
 

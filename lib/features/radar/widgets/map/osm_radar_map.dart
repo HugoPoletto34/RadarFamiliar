@@ -14,12 +14,14 @@ class OsmRadarMap extends StatefulWidget {
     required this.initialLat,
     required this.initialLng,
     required this.onReady,
+    this.onLongPress,
   });
 
   final List<RadarPin> pins;
   final double initialLat;
   final double initialLng;
   final ValueChanged<RadarMapHandle> onReady;
+  final void Function(double lat, double lng)? onLongPress;
 
   @override
   State<OsmRadarMap> createState() => _OsmRadarMapState();
@@ -66,6 +68,8 @@ class _OsmRadarMapState extends State<OsmRadarMap> implements RadarMapHandle {
         initialZoom: radarPersonZoom,
         onMapReady: () => widget.onReady(this),
         onTap: (_, _) => setState(() => _selected = null),
+        onLongPress: (_, latlng) =>
+            widget.onLongPress?.call(latlng.latitude, latlng.longitude),
       ),
       children: [
         TileLayer(

@@ -88,7 +88,7 @@
   <main>
     <h1>Política de Privacidade — Pino</h1>
     <p class="meta"><strong>Última atualização:</strong> 29 de dezembro de 2026<br>
-    <strong>Versão:</strong> 1.2 (protótipo / TestFlight)</p>
+    <strong>Versão:</strong> 1.3 (protótipo / TestFlight)</p>
 
     <p class="disclaimer">Este texto foi elaborado com base nas funcionalidades atuais do aplicativo e nas boas práticas da LGPD. <strong>Não substitui assessoria jurídica.</strong> Revise com um advogado antes de abrir o app ao público em produção.</p>
 
@@ -126,13 +126,18 @@
         </tr>
         <tr>
           <td><strong>Localização precisa</strong></td>
-          <td>GPS do aparelho, <strong>somente com sua permissão e enquanto o compartilhamento estiver ativo</strong> (manual ou no Trajeto automático)</td>
-          <td>Mostrar no mapa aos membros do grupo autorizados</td>
+          <td>GPS do aparelho, <strong>somente com sua permissão e enquanto o compartilhamento estiver ativo</strong> (manual, Trajeto automático ou viagem “até chegar”)</td>
+          <td>Mostrar no mapa às pessoas autorizadas</td>
         </tr>
         <tr>
           <td><strong>Pontos Casa e Trabalho</strong> (opcional)</td>
           <td>Você marca no mapa ao ativar o Trajeto automático</td>
           <td>Detectar saída/chegada nas cercas; só você lê essas coordenadas. Tokens de integração não as acessam. Sem histórico de trajetos.</td>
+        </tr>
+        <tr>
+          <td><strong>Destino de uma viagem “até chegar”</strong> (opcional)</td>
+          <td>Você busca o endereço ou marca no mapa; a busca passa pelo servidor (Google Places ou OpenStreetMap), sem chave no app</td>
+          <td>Compartilhar a posição exata só com as pessoas que você escolheu, até chegar (~200 m), expirar ou parar. Sem histórico. Destinos recentes ficam só no aparelho.</td>
         </tr>
         <tr>
           <td><strong>Dados técnicos do aparelho</strong></td>
@@ -184,9 +189,14 @@
           <td>Conforme contrato do provedor</td>
         </tr>
         <tr>
-          <td><strong>Google LLC</strong> (Google Maps SDK), quando configurado</td>
-          <td>Exibir o mapa</td>
-          <td>Conforme política do Google Maps</td>
+          <td><strong>Google LLC</strong> (Google Maps SDK / Places), quando configurado</td>
+          <td>Exibir o mapa e, no servidor, autocompletar endereços da viagem “até chegar”</td>
+          <td>Conforme política do Google Maps / Places; a chave não fica no app</td>
+        </tr>
+        <tr>
+          <td><strong>OpenStreetMap Nominatim</strong> (fallback)</td>
+          <td>Geocodificar um endereço quando a chave Google não está configurada</td>
+          <td>Conforme política de uso do Nominatim; volume baixo, sem busca a cada tecla</td>
         </tr>
         <tr>
           <td><strong>Serviço externo / assistente de IA</strong> (opcional)</td>
@@ -199,14 +209,14 @@
 
     <h2>6. Permissões do aparelho</h2>
     <ul>
-      <li><strong>Localização:</strong> usada para o compartilhamento que você controla. A permissão <strong>o tempo todo / Sempre</strong> só é pedida se você ativar o Trajeto automático (opcional), para as cercas de Casa e Trabalho funcionarem com o app fechado.</li>
-      <li><strong>Notificações</strong> (quando habilitadas): avisos sobre convites, grupo, fim de compartilhamento temporário ou, se você ligar, início/chegada de trajeto de alguém do grupo.</li>
+      <li><strong>Localização:</strong> usada para o compartilhamento que você controla. A permissão <strong>o tempo todo / Sempre</strong> é pedida no Trajeto automático e na viagem “até chegar” (opcionais), para as cercas e o rastreamento funcionarem com o app fechado.</li>
+      <li><strong>Notificações</strong> (quando habilitadas): avisos sobre convites, grupo, fim de compartilhamento temporário, início/chegada de trajeto (se você ligar) e viagens “até chegar” (quem está a caminho, quem chegou, ou compartilhamento encerrado).</li>
     </ul>
 
     <h2>7. Integrações com serviços externos e assistentes de IA</h2>
     <p>Você pode, se quiser, gerar um <strong>token de integração</strong> no app (menu <strong>Integrações</strong>) para conectar automações ou assistentes de IA à sua conta, <strong>sem usar sua senha</strong>.</p>
     <ul>
-      <li><strong>Finalidade:</strong> permitir que o serviço que você escolheu leia dados da sua conta no Pino (grupos, membros, amigos, convites e, se você ligar essa permissão, a <strong>última posição visível</strong> dos membros dos grupos) e, se você permitir, desligar o <em>seu</em> compartilhamento — inclusive encerrar um trajeto automático em andamento. O token <strong>não</strong> cria regra de trajeto e <strong>não</strong> lê Casa/Trabalho.</li>
+      <li><strong>Finalidade:</strong> permitir que o serviço que você escolheu leia dados da sua conta no Pino (grupos, membros, amigos, convites, contatos e, se você ligar essa permissão, a <strong>última posição visível</strong> dos membros dos grupos) e, se você permitir, desligar o <em>seu</em> compartilhamento — inclusive encerrar um trajeto automático ou uma viagem “até chegar”. Com a permissão extra <strong>Iniciar viagem até um destino</strong> (desligada por padrão, com aviso), o serviço pode começar uma viagem pontual no seu nome. O token <strong>não</strong> cria regra de trajeto e <strong>não</strong> lê Casa/Trabalho.</li>
       <li><strong>Opcional e consciente:</strong> a leitura de localização de outras pessoas do grupo vem <strong>desligada</strong>. Só é enviada se você ativar a permissão correspondente, com aviso no app.</li>
       <li><strong>Sem histórico:</strong> a API não entrega trajetos; apenas a última posição visível, com as mesmas regras do mapa (pausa, validade, simetria em Amigos, modo aproximado, visibilidade por grupo).</li>
       <li><strong>Revogação:</strong> você pode revogar o token no app a qualquer momento; o acesso cai na hora. Tokens expiram (30 dias, 90 dias ou 1 ano, conforme você escolher).</li>
@@ -218,6 +228,7 @@
       <li><strong>Conta e perfil:</strong> mantidos enquanto a conta existir.</li>
       <li><strong>Última localização:</strong> enquanto o compartilhamento estiver ativo; deixa de ser exibida quando você desliga o compartilhamento. Não há histórico de trajetos.</li>
       <li><strong>Casa e Trabalho:</strong> enquanto a regra de Trajeto automático existir na sua conta; você pode apagar desativando/alterando no app.</li>
+      <li><strong>Viagem “até chegar”:</strong> só a sessão ativa (destino, destinatários, ETA). Ao chegar, expirar ou parar, a sessão some. Destinos recentes ficam só no aparelho.</li>
       <li><strong>Registros de acesso:</strong> até <strong>6 meses</strong>, depois apagados automaticamente, salvo obrigação legal diversa.</li>
       <li><strong>Tokens de integração:</strong> o app guarda só o hash e o prefixo, até você revogar ou a conta ser excluída. O plaintext não fica armazenado.</li>
       <li><strong>Exclusão de conta:</strong> pelo app (quando disponível) ou pelo e-mail de contato.</li>

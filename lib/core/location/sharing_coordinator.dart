@@ -10,6 +10,8 @@ import '../../features/radar/services/radar_service.dart';
 import '../../features/trajeto/models/commute_models.dart';
 import '../../features/trajeto/services/trajeto_native.dart';
 import '../../features/trajeto/services/trajeto_service.dart';
+import '../../features/viagem/models/trip_models.dart';
+import '../../features/viagem/services/viagem_service.dart';
 import '../config/env.dart';
 import 'location_service.dart';
 
@@ -20,6 +22,7 @@ class SharingCoordinator extends ChangeNotifier with WidgetsBindingObserver {
   SharingCoordinator({
     required this.radarService,
     required this.trajetoService,
+    required this.viagemService,
     required this.locationService,
     required this.native,
     required this.client,
@@ -27,11 +30,14 @@ class SharingCoordinator extends ChangeNotifier with WidgetsBindingObserver {
 
   final RadarService radarService;
   final TrajetoService trajetoService;
+  final ViagemService viagemService;
   final LocationService locationService;
   final TrajetoNative native;
   final SupabaseClient client;
 
   CommuteState commute = CommuteState.empty;
+  DestinationTrip destTrip = DestinationTrip.empty;
+  List<DestinationTrip> visibleTrips = const [];
   Position? lastPosition;
   bool commuteUnavailable = false;
 
@@ -89,6 +95,25 @@ class SharingCoordinator extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> sync() => _sync();
 
+  Future<void> startDestFromPush(Map<String, String> data) async {
+    final tripId = data['trip_id'];
+    final lat = double.tryParse(data['dest_lat'] ?? '');
+    final lng = double.tryParse(data['dest_lng'] ?? '');
+    if (tripId == null || tripId.isEmpty || lat == null || lng == null) {
+      await _sync();
+      return;
+    }
+    await native.startDestTrip(
+      tripId: tripId,
+      lat: lat,
+      lng: lng,
+      radiusM: int.tryParse(data['dest_radius_m'] ?? '') ?? 200,
+      label: data['dest_label'] ?? '',
+      expiresAt: data['expires_at'] ?? '',
+    );
+    await _sync();
+  }
+
   Future<void> applyCommute(CommuteState state) async {
     commute = state;
     notifyListeners();
@@ -102,6 +127,8 @@ class SharingCoordinator extends ChangeNotifier with WidgetsBindingObserver {
     await _positions?.cancel();
     _positions = null;
     commute = CommuteState.empty;
+    destTrip = DestinationTrip.empty;
+    visibleTrips = const [];
     notifyListeners();
   }
 
@@ -119,9 +146,16 @@ class SharingCoordinator extends ChangeNotifier with WidgetsBindingObserver {
       } on Object catch (e) {
         debugPrint('estado do trajeto: $e');
       }
+      try {
+        destTrip = await viagemService.current();
+        visibleTrips = await viagemService.visible();
+      } on Object catch (e) {
+        debugPrint('estado da viagem: $e');
+      }
       if (_disposed) return;
       notifyListeners();
       await _pushNative(commute);
+      await _pushDestNative(destTrip);
       await _applyTracking();
     });
     _chain = run.catchError((Object e) {
@@ -150,10 +184,28 @@ class SharingCoordinator extends ChangeNotifier with WidgetsBindingObserver {
     await native.registerGeofences(state, await deviceId());
   }
 
+  Future<void> _pushDestNative(DestinationTrip trip) async {
+    if (!trip.active || !trip.isTraveler || !trip.isLive || !trip.hasDest) {
+      if (await native.isDestTripActive()) {
+        await native.stopDestTrip(endOnServer: false);
+      }
+      return;
+    }
+    await native.startDestTrip(
+      tripId: trip.id!,
+      lat: trip.destLat!,
+      lng: trip.destLng!,
+      radiusM: trip.destRadiusM,
+      label: trip.destLabel ?? '',
+      expiresAt: trip.expiresAt?.toUtc().toIso8601String() ?? '',
+    );
+  }
+
   Future<void> _applyTracking() async {
     if (_disposed) return;
     final sharing = await _anyManualSharing();
-    final commuteTrip = commute.tripActive || await native.isTripActive();
+    final commuteTrip =
+        commute.tripActive || destTrip.isLive || await native.isTripActive();
     final want = sharing && !commuteTrip;
     _wantBackground = want;
 

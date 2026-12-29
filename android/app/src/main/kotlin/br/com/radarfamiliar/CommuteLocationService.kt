@@ -28,13 +28,16 @@ class CommuteLocationService : Service() {
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             val loc = result.lastLocation ?: return
-            val sessionId = CommuteStore.sessionId(this@CommuteLocationService) ?: run {
+            val destId = CommuteStore.destTripId(this@CommuteLocationService)
+            val sessionId = CommuteStore.sessionId(this@CommuteLocationService)
+            if (destId == null && sessionId == null) {
                 stopSelf()
                 return
             }
             val now = System.currentTimeMillis()
             val speed = loc.speed
             val minInterval = when {
+                destId != null -> 20_000L
                 speed < 0.8f -> 90_000L
                 speed < 3f -> 45_000L
                 else -> 30_000L
@@ -45,17 +48,37 @@ class CommuteLocationService : Service() {
             lastSentAt = now
             lastHeartbeat = now
             Thread {
-                val json = CommuteHttp.sendLocation(
-                    this@CommuteLocationService,
-                    sessionId,
-                    loc.latitude,
-                    loc.longitude,
-                    loc.accuracy,
-                    loc.speed,
-                )
+                val json = if (destId != null) {
+                    CommuteHttp.sendDestLocation(
+                        this@CommuteLocationService,
+                        destId,
+                        loc.latitude,
+                        loc.longitude,
+                        loc.accuracy,
+                        loc.speed,
+                    )
+                } else {
+                    CommuteHttp.sendLocation(
+                        this@CommuteLocationService,
+                        sessionId!!,
+                        loc.latitude,
+                        loc.longitude,
+                        loc.accuracy,
+                        loc.speed,
+                    )
+                }
                 if (json?.optBoolean("stop") == true) {
-                    CommuteStore.setSession(this@CommuteLocationService, null, null)
-                    stopSelf()
+                    if (destId != null) {
+                        CommuteStore.clearDestTrip(this@CommuteLocationService)
+                        GeofenceHelper.unregisterDest(this@CommuteLocationService)
+                    } else {
+                        CommuteStore.setSession(this@CommuteLocationService, null, null)
+                    }
+                    if (CommuteStore.destTripId(this@CommuteLocationService) == null &&
+                        CommuteStore.sessionId(this@CommuteLocationService) == null
+                    ) {
+                        stopSelf()
+                    }
                 }
             }.start()
         }
@@ -135,10 +158,22 @@ class CommuteLocationService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        val dest = CommuteStore.destTripId(this) != null
+        val destLabel = CommuteStore.destLabel(this)
+        val title = if (dest) "Compartilhar até chegar" else "Trajeto automático"
+        val text = if (dest) {
+            if (destLabel.isNullOrBlank()) {
+                "Sua posição está sendo compartilhada até o destino."
+            } else {
+                "Indo para $destLabel"
+            }
+        } else {
+            "Sua posição está sendo compartilhada no trajeto."
+        }
         return builder
             .setSmallIcon(R.drawable.ic_stat_radar)
-            .setContentTitle("Trajeto automático")
-            .setContentText("Sua posição está sendo compartilhada no trajeto.")
+            .setContentTitle(title)
+            .setContentText(text)
             .setOngoing(true)
             .setColor(0xFF0F4C5C.toInt())
             .setContentIntent(open)
@@ -164,7 +199,8 @@ class CommuteLocationService : Service() {
         }
 
         fun isRunning(context: Context): Boolean {
-            return CommuteStore.sessionId(context) != null
+            return CommuteStore.sessionId(context) != null ||
+                CommuteStore.destTripId(context) != null
         }
     }
 }

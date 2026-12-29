@@ -75,6 +75,10 @@ class PushService {
     }
 
     FirebaseMessaging.onMessage.listen((message) {
+      final data = pushDataOf(message.data);
+      if (data['type'] == 'destination_trip_device') {
+        _open(data);
+      }
       unawaited(_showForeground(message));
     });
     FirebaseMessaging.onMessageOpenedApp.listen((message) {

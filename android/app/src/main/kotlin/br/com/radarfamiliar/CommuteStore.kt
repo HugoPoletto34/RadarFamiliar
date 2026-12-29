@@ -56,6 +56,40 @@ object CommuteStore {
             .apply()
     }
 
+    fun saveDestTrip(
+        context: Context,
+        tripId: String,
+        lat: Double,
+        lng: Double,
+        radius: Float,
+        label: String,
+        expiresAt: String,
+    ) {
+        prefs(context).edit()
+            .putString("dest_trip_id", tripId)
+            .putFloat("dest_lat", lat.toFloat())
+            .putFloat("dest_lng", lng.toFloat())
+            .putFloat("dest_radius", radius)
+            .putString("dest_label", label)
+            .putString("dest_expires", expiresAt)
+            .apply()
+    }
+
+    fun clearDestTrip(context: Context) {
+        prefs(context).edit()
+            .remove("dest_trip_id")
+            .remove("dest_lat")
+            .remove("dest_lng")
+            .remove("dest_radius")
+            .remove("dest_label")
+            .remove("dest_expires")
+            .apply()
+    }
+
+    fun destTripId(context: Context) = prefs(context).getString("dest_trip_id", null)
+
+    fun destLabel(context: Context) = prefs(context).getString("dest_label", null)
+
     fun enabled(context: Context) = prefs(context).getBoolean("enabled", false)
 
     fun deviceId(context: Context) = prefs(context).getString("device_id", null)

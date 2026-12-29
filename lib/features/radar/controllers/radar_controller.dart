@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../../core/config/env.dart';
 import '../../../core/location/location_service.dart';
 import '../../../core/location/sharing_coordinator.dart';
+import '../../viagem/models/trip_models.dart';
 import '../models/member_location.dart';
 import '../models/radar_group.dart';
 import '../services/radar_service.dart';
@@ -70,6 +71,25 @@ class RadarController extends ChangeNotifier with WidgetsBindingObserver {
 
   SharingState sharingOf(String userId) =>
       userId == myId ? sharing : (sharingByUser[userId] ?? SharingState.off);
+
+  DestinationTrip? tripOf(String userId) {
+    final trips = _coordinator?.visibleTrips ?? const <DestinationTrip>[];
+    for (final t in trips) {
+      if (t.travelerId == userId && t.active) return t;
+    }
+    return null;
+  }
+
+  DestinationTrip get myDestTrip {
+    final trip = _coordinator?.destTrip;
+    if (trip == null || !trip.active || !trip.isTraveler) {
+      return DestinationTrip.empty;
+    }
+    return trip;
+  }
+
+  List<DestinationTrip> get visibleTrips =>
+      _coordinator?.visibleTrips ?? const [];
 
   Color colorOf(String userId) {
     final i = friends.indexWhere((m) => m.userId == userId);

@@ -17,7 +17,7 @@ O padrão de código segue o **Meu Kapital** (feature-first, `AppScope`, telas e
 | `lib/main.dart` | Composition root: Supabase, push e serviços |
 | `lib/app.dart` | `RadarFamiliarApp` + `AppScope` + `MaterialApp` |
 | `lib/core/` | Config, tema, DI, Supabase, localização, auth, convites |
-| `lib/features/{nome}/` | `models`, `services`, `screens`, `widgets`, `controllers` |
+| `lib/features/{nome}/` | `models`, `services`, `screens`, `widgets`, `controllers` (`trajeto`, `viagem`, `integracoes`…) |
 | `lib/features/integracoes/` | Tokens `pino_` (gestão no app; API HTTP na Edge Function) |
 | `lib/features/trajeto/` | Trajeto automático (Casa/Trabalho, cercas nativas) |
 | `lib/shared/widgets/` | `LoadingView`, `ErrorBox` |

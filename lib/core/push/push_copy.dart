@@ -74,6 +74,30 @@ PushText pushText(String type, Map<String, String> payload) {
         title: 'Trajeto automático',
         body: _commuteArrivedBody(_clean(payload['member_name'])),
       );
+    case 'destination_trip_started':
+      return PushText(
+        title: 'A caminho',
+        body: _destStartedBody(
+          _clean(payload['member_name']),
+          _clean(payload['dest_label']),
+          _etaClock(payload['eta_at']),
+        ),
+      );
+    case 'destination_trip_arrived':
+      return PushText(
+        title: 'Chegou',
+        body: _destArrivedBody(_clean(payload['member_name'])),
+      );
+    case 'destination_trip_ended':
+      return PushText(
+        title: 'Compartilhamento encerrado',
+        body: _destEndedBody(_clean(payload['member_name'])),
+      );
+    case 'destination_trip_device':
+      return PushText(
+        title: 'Viagem iniciada pelo assistente',
+        body: _destDeviceBody(_clean(payload['dest_label'])),
+      );
     default:
       return PushText(
         title: _clean(payload['title']) ?? 'Pino',
@@ -126,6 +150,42 @@ String _commuteArrivedBody(String? member) {
     return '$member chegou.';
   }
   return 'Alguém chegou.';
+}
+
+String _destStartedBody(String? member, String? dest, String? eta) {
+  final who = member ?? 'Alguém';
+  final place = dest ?? 'o destino';
+  if (eta != null) {
+    return '$who está indo para $place — chegada prevista ~$eta';
+  }
+  return '$who está indo para $place';
+}
+
+String _destArrivedBody(String? member) {
+  if (member != null) return '$member chegou';
+  return 'Alguém chegou';
+}
+
+String _destEndedBody(String? member) {
+  if (member != null) {
+    return 'O compartilhamento de $member foi encerrado';
+  }
+  return 'Compartilhamento encerrado';
+}
+
+String _destDeviceBody(String? dest) {
+  if (dest != null) return 'Indo para $dest — Parar';
+  return 'Parar';
+}
+
+/// Relógio local `HH:MM` a partir de um ISO-8601; nulo se a data for inválida.
+String? _etaClock(String? raw) {
+  if (raw == null || raw.isEmpty || raw == 'null') return null;
+  final at = DateTime.tryParse(raw);
+  if (at == null) return null;
+  final local = at.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(local.hour)}:${two(local.minute)}';
 }
 
 String _alertBody(String? watcher, String? place) {

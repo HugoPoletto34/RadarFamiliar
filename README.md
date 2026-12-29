@@ -22,6 +22,7 @@ lib/
   features/friends/         amizades: código pessoal, pedidos e convites de grupo
   features/integracoes/     tokens pino_ (API HTTP para assistentes)
   features/trajeto/         Trajeto automático (Casa/Trabalho)
+  features/viagem/          Compartilhar até chegar (destino + destinatários)
   shared/widgets/           LoadingView e ErrorBox
 env/                        dev.example.json e prod.example.json (copie sem ".example")
 supabase/
