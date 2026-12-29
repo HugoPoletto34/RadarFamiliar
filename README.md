@@ -21,6 +21,7 @@ lib/
   features/radar/           models, services, controllers, screens, widgets
   features/friends/         amizades: código pessoal, pedidos e convites de grupo
   features/integracoes/     tokens pino_ (API HTTP para assistentes)
+  features/trajeto/         Trajeto automático (Casa/Trabalho)
   shared/widgets/           LoadingView e ErrorBox
 env/                        dev.example.json e prod.example.json (copie sem ".example")
 supabase/
@@ -160,13 +161,16 @@ dart format lib test
 flutter analyze
 flutter test
 flutter build apk --debug --flavor dev
+flutter build apk --debug --flavor prod
 ```
+
+Trajeto automático: [docs/trajeto-automatico.md](docs/trajeto-automatico.md) (Play, App Store, checklist no aparelho). Tokens `pino_` **não** criam regra de trajeto e **não** leem Casa/Trabalho; `sharing:stop` encerra a sessão ativa e bloqueia o reinício da mesma perna.
 
 ## O que o banco já tem
 
 - Tabelas da especificação (seção 4.2), incluindo `last_locations` com uma linha por usuário e sem histórico.
 - RLS em todas as tabelas. Posições só são lidas por `get_group_locations` (pausa, precisão aproximada em grade de ~2 km, bateria opcional; simetria exigida só em grupos de Amigos).
-- RPCs: `create_group`, amizade (`my_friend_code`, `request_friend`, …), convites de grupo (`invite_to_group`, `respond_group_invite`, …), `ingest_location` (limite de 1 posição a cada 20 s), `get_group_locations`, `register_device`. No app: **Amigos** (código pessoal) e **Membros** (grupo ativo) — [docs/invites.md](docs/invites.md).
+- RPCs: `create_group`, amizade (`my_friend_code`, `request_friend`, …), convites de grupo (`invite_to_group`, `respond_group_invite`, …), `ingest_location` (limite de 1 posição a cada 20 s), `get_group_locations`, `register_device`, trajeto automático (`commute_*`). No app: **Amigos** (código pessoal), **Membros** (grupo ativo) e **Trajeto automático** — [docs/invites.md](docs/invites.md), [docs/trajeto-automatico.md](docs/trajeto-automatico.md).
 - Gatilhos: perfil criado no cadastro, bloqueio de menores de 18, registro de consentimento, apagar a última posição quando o usuário desliga em todos os grupos, repasse de admin quando o último sai, aviso ao alvo de um alerta.
 
 Ficam para os próximos marcos: cercas no servidor e Realtime (M3/M4), Edge Function `send-push` e pg_cron (M4/M5), exclusão de conta (M5).

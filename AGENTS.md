@@ -19,9 +19,10 @@ O padrão de código segue o **Meu Kapital** (feature-first, `AppScope`, telas e
 | `lib/core/` | Config, tema, DI, Supabase, localização, auth, convites |
 | `lib/features/{nome}/` | `models`, `services`, `screens`, `widgets`, `controllers` |
 | `lib/features/integracoes/` | Tokens `pino_` (gestão no app; API HTTP na Edge Function) |
+| `lib/features/trajeto/` | Trajeto automático (Casa/Trabalho, cercas nativas) |
 | `lib/shared/widgets/` | `LoadingView`, `ErrorBox` |
 | `supabase/` | Migrations, RLS, RPCs e testes pgTAP |
-| `docs/` | Auth, convites, produção e CI |
+| `docs/` | Auth, convites, produção, trajeto e CI |
 
 ## Arquitetura
 

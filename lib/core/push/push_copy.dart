@@ -54,6 +54,26 @@ PushText pushText(String type, Map<String, String> payload) {
         title: 'Novo token de integração',
         body: _tokenCreatedBody(_clean(payload['token_name'])),
       );
+    case 'commute_enabled':
+      return PushText(
+        title: 'Trajeto automático',
+        body: _commuteEnabledBody(_clean(payload['member_name'])),
+      );
+    case 'commute_changed':
+      return PushText(
+        title: 'Trajeto automático',
+        body: _commuteChangedBody(_clean(payload['member_name'])),
+      );
+    case 'commute_started':
+      return PushText(
+        title: 'Trajeto automático',
+        body: _commuteStartedBody(_clean(payload['member_name'])),
+      );
+    case 'commute_arrived':
+      return PushText(
+        title: 'Trajeto automático',
+        body: _commuteArrivedBody(_clean(payload['member_name'])),
+      );
     default:
       return PushText(
         title: _clean(payload['title']) ?? 'Pino',
@@ -78,6 +98,34 @@ String _tokenCreatedBody(String? name) {
   }
   return 'Um token de integração foi criado na sua conta. '
       'Se não foi você, revogue-o em Integrações.';
+}
+
+String _commuteEnabledBody(String? member) {
+  if (member != null) {
+    return '$member ativou o compartilhamento automático nos trajetos para o trabalho.';
+  }
+  return 'Alguém ativou o compartilhamento automático nos trajetos para o trabalho.';
+}
+
+String _commuteChangedBody(String? member) {
+  if (member != null) {
+    return '$member alterou o trajeto automático.';
+  }
+  return 'Alguém alterou o trajeto automático.';
+}
+
+String _commuteStartedBody(String? member) {
+  if (member != null) {
+    return '$member começou um trajeto automático.';
+  }
+  return 'Alguém começou um trajeto automático.';
+}
+
+String _commuteArrivedBody(String? member) {
+  if (member != null) {
+    return '$member chegou.';
+  }
+  return 'Alguém chegou.';
 }
 
 String _alertBody(String? watcher, String? place) {

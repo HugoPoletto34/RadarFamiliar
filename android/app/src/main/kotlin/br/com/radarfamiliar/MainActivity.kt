@@ -10,5 +10,7 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, SharingLocationChannel.NAME)
             .setMethodCallHandler(SharingLocationChannel(this))
+        MethodChannel(messenger, CommuteChannel.NAME)
+            .setMethodCallHandler(CommuteChannel(this))
     }
 }

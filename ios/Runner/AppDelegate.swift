@@ -17,6 +17,8 @@ import UserNotifications
       GMSServices.provideAPIKey(key)
     }
     UNUserNotificationCenter.current().delegate = self
+    // Cercas precisam existir antes do motor Flutter (iOS 15, app encerrado).
+    CommuteRuntime.shared.prepare()
     let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     registerForPush()
     return launched
@@ -28,6 +30,7 @@ import UserNotifications
     UNUserNotificationCenter.current().delegate = self
     registerForPush()
     locationShare.register(messenger: engineBridge.applicationRegistrar.messenger())
+    CommuteRuntime.shared.register(messenger: engineBridge.applicationRegistrar.messenger())
   }
 
   private func registerForPush() {

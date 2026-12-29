@@ -34,6 +34,25 @@ void main() {
     expect(text.body, 'Ana convidou você para Família');
   });
 
+  test('trajeto automático ativado', () {
+    final text = pushText('commute_enabled', {'member_name': 'Hugo'});
+    expect(text.title, 'Trajeto automático');
+    expect(text.body, contains('Hugo ativou'));
+    expect(text.body, contains('trabalho'));
+  });
+
+  test('início de trajeto sem revelar o lugar', () {
+    final text = pushText('commute_started', {'member_name': 'Hugo'});
+    expect(text.body, 'Hugo começou um trajeto automático.');
+    expect(text.body.toLowerCase(), isNot(contains('casa')));
+    expect(text.body.toLowerCase(), isNot(contains('trabalho')));
+  });
+
+  test('chegada genérica', () {
+    final text = pushText('commute_arrived', {'member_name': 'Hugo'});
+    expect(text.body, 'Hugo chegou.');
+  });
+
   test('token de integração criado', () {
     final text = pushText('integration_token_created', {
       'token_name': 'assistente-pino',

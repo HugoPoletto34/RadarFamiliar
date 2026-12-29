@@ -58,3 +58,5 @@ Em **App Review Information** (ou notas da versão), informe:
 - Texto curto: “Entrar com e-mail e senha na primeira tela. Não é necessário código por e-mail.”
 
 Privacidade e URLs: [privacidade](privacidade.html) e demais docs em `docs/`.
+
+Trajeto automático (opcional): o revisor pode ignorar o recurso. Se testar, use um grupo Família, marque dois pontos no mapa (Casa e Trabalho) e aceite **Sempre** na localização. Notas completas e roteiro do vídeo: [trajeto-automatico.md](trajeto-automatico.md).

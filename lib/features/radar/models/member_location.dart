@@ -9,6 +9,7 @@ class MemberLocation {
     this.lng,
     this.battery,
     this.lastSeenAt,
+    this.commuteActive = false,
   });
 
   factory MemberLocation.fromRow(Map<String, dynamic> row) => MemberLocation(
@@ -20,6 +21,7 @@ class MemberLocation {
     lng: (row['lng'] as num?)?.toDouble(),
     battery: (row['battery'] as num?)?.toInt(),
     lastSeenAt: DateTime.tryParse((row['last_seen_at'] as String?) ?? ''),
+    commuteActive: row['commute_active'] == true,
   );
 
   final String userId;
@@ -34,6 +36,7 @@ class MemberLocation {
   final double? lng;
   final int? battery;
   final DateTime? lastSeenAt;
+  final bool commuteActive;
 
   bool get isSharing => status == 'sharing';
   bool get hasPosition => lat != null && lng != null;

@@ -7,11 +7,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/env.dart';
 import '../../../core/di/app_scope.dart';
 import '../../../core/location/location_service.dart';
+import '../../../core/location/sharing_coordinator.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/theme/theme.dart';
 import '../../friends/screens/add_friend_screen.dart';
 import '../../friends/screens/friends_screen.dart';
 import '../../integracoes/screens/integracoes_screen.dart';
+import '../../trajeto/screens/trajeto_screen.dart';
 import '../controllers/radar_controller.dart';
 import '../widgets/avatar_style.dart';
 import '../widgets/map/google_radar_map.dart';
@@ -41,6 +43,7 @@ class _MapScreenState extends State<MapScreen> {
   static const _startLng = -46.6333;
 
   late final RadarController _controller;
+  SharingCoordinator? _coordinator;
   RadarMapHandle? _map;
   bool _centeredOnMe = false;
   bool _wired = false;
@@ -54,8 +57,12 @@ class _MapScreenState extends State<MapScreen> {
     if (_wired) return;
     _wired = true;
     final scope = AppScope.of(context);
-    _controller = RadarController(scope.radarService, scope.locationService)
-      ..addListener(_onChange);
+    _controller = RadarController(
+      scope.radarService,
+      scope.locationService,
+      coordinator: scope.sharingCoordinator,
+    )..addListener(_onChange);
+    _coordinator = scope.sharingCoordinator..addListener(_onChange);
     final push = scope.pushService;
     final opened = push?.takePending();
     _pushSub = push?.opens.listen(_onPushOpen);
@@ -88,6 +95,7 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     unawaited(_pushSub?.cancel());
     if (_wired) {
+      _coordinator?.removeListener(_onChange);
       _controller
         ..removeListener(_onChange)
         ..dispose();
@@ -117,7 +125,9 @@ class _MapScreenState extends State<MapScreen> {
             lat: f.lat!,
             lng: f.lng!,
             title: f.name,
-            snippet: sharingDurationLabel(c.sharingOf(f.userId)),
+            snippet: f.commuteActive
+                ? 'Trajeto automático'
+                : sharingDurationLabel(c.sharingOf(f.userId)),
           ),
       if (me != null)
         RadarPin(
@@ -151,6 +161,12 @@ class _MapScreenState extends State<MapScreen> {
     await Navigator.of(
       context,
     ).push<void>(MaterialPageRoute(builder: (_) => const IntegracoesScreen()));
+  }
+
+  Future<void> _openTrajeto() async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const TrajetoScreen()));
   }
 
   Future<void> _openMembers() async {
@@ -248,7 +264,12 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     final c = _controller;
-    final sharingOn = c.sharing.on && !c.sharing.expired;
+    final meCommute =
+        c.members.where((m) => m.userId == c.myId).firstOrNull?.commuteActive ??
+        false;
+    final commuteOn =
+        AppScope.of(context).sharingCoordinator.commute.tripActive || meCommute;
+    final sharingOn = (c.sharing.on && !c.sharing.expired) || commuteOn;
     final pins = _pins();
     final hiddenFriends = c.friends
         .where((f) => f.isSharing && !f.hasPosition)
@@ -256,7 +277,9 @@ class _MapScreenState extends State<MapScreen> {
     final scheme = Theme.of(context).colorScheme;
     final statusText = !c.hasGroup
         ? 'Crie um grupo para compartilhar'
-        : sharingOn
+        : commuteOn
+        ? 'Trajeto automático'
+        : (c.sharing.on && !c.sharing.expired)
         ? shortSharingLabel(c.sharing)
         : hiddenFriends > 0
         ? 'Compartilhe para ver $hiddenFriends amigo(s)'
@@ -304,6 +327,7 @@ class _MapScreenState extends State<MapScreen> {
                         membersCount: c.friends.length + (c.hasGroup ? 1 : 0),
                         onFriends: _openFriends,
                         onMembers: _openMembers,
+                        onTrajeto: _openTrajeto,
                         onIntegracoes: _openIntegracoes,
                         onSignOut: _signOut,
                       ),
@@ -476,7 +500,7 @@ class _GroupCard extends StatelessWidget {
   }
 }
 
-enum _MenuAction { friends, members, integracoes, signOut }
+enum _MenuAction { friends, members, trajeto, integracoes, signOut }
 
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
@@ -534,6 +558,7 @@ class _MapMenu extends StatelessWidget {
     required this.membersCount,
     required this.onFriends,
     required this.onMembers,
+    required this.onTrajeto,
     required this.onIntegracoes,
     required this.onSignOut,
   });
@@ -541,6 +566,7 @@ class _MapMenu extends StatelessWidget {
   final int membersCount;
   final VoidCallback onFriends;
   final VoidCallback onMembers;
+  final VoidCallback onTrajeto;
   final VoidCallback onIntegracoes;
   final VoidCallback onSignOut;
 
@@ -564,6 +590,7 @@ class _MapMenu extends StatelessWidget {
         onSelected: (action) => switch (action) {
           _MenuAction.friends => onFriends(),
           _MenuAction.members => onMembers(),
+          _MenuAction.trajeto => onTrajeto(),
           _MenuAction.integracoes => onIntegracoes(),
           _MenuAction.signOut => onSignOut(),
         },
@@ -579,6 +606,13 @@ class _MapMenu extends StatelessWidget {
               icon: Icons.people_alt_outlined,
               label: 'Membros do grupo',
               trailing: membersCount > 0 ? '$membersCount' : null,
+            ),
+          ),
+          const PopupMenuItem(
+            value: _MenuAction.trajeto,
+            child: _MenuRow(
+              icon: Icons.route_outlined,
+              label: 'Trajeto automático',
             ),
           ),
           const PopupMenuItem(
