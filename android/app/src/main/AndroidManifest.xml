@@ -1,5 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
@@ -96,14 +95,14 @@
             android:exported="false"
             android:foregroundServiceType="location"
             android:stopWithTask="false"/>
-        <service
-            android:name=".PinoFirebaseMessagingService"
-            android:exported="false"
-            tools:replace="android:name">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
+        <receiver
+            android:name=".PinoPushReceiver"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter android:priority="999">
+                <action android:name="com.google.android.c2dm.intent.RECEIVE"/>
             </intent-filter>
-        </service>
+        </receiver>
         <receiver
             android:name=".GeofenceReceiver"
             android:exported="true"/>

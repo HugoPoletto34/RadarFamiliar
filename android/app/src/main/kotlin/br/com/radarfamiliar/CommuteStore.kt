@@ -64,6 +64,7 @@ object CommuteStore {
         radius: Float,
         label: String,
         expiresAt: String,
+        fromAssistant: Boolean = false,
     ) {
         prefs(context).edit()
             .putString("dest_trip_id", tripId)
@@ -72,6 +73,7 @@ object CommuteStore {
             .putFloat("dest_radius", radius)
             .putString("dest_label", label)
             .putString("dest_expires", expiresAt)
+            .putBoolean("dest_from_assistant", fromAssistant)
             .apply()
     }
 
@@ -83,12 +85,16 @@ object CommuteStore {
             .remove("dest_radius")
             .remove("dest_label")
             .remove("dest_expires")
+            .remove("dest_from_assistant")
             .apply()
     }
 
     fun destTripId(context: Context) = prefs(context).getString("dest_trip_id", null)
 
     fun destLabel(context: Context) = prefs(context).getString("dest_label", null)
+
+    fun destFromAssistant(context: Context) =
+        prefs(context).getBoolean("dest_from_assistant", false)
 
     fun enabled(context: Context) = prefs(context).getBoolean("enabled", false)
 

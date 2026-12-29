@@ -130,16 +130,26 @@ class CommuteLocationService : Service() {
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        val commute = NotificationChannel(
             CHANNEL,
             "Trajeto automático",
             NotificationManager.IMPORTANCE_LOW,
         )
-        channel.description = "Aparece enquanto o Pino compartilha o trajeto para o trabalho."
-        getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
+        commute.description = "Aparece enquanto o Pino compartilha o trajeto para o trabalho."
+        manager.createNotificationChannel(commute)
+        val dest = NotificationChannel(
+            DEST_CHANNEL,
+            "Compartilhar até chegar",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        )
+        dest.description = "Aparece enquanto o Pino compartilha a viagem até o destino."
+        manager.createNotificationChannel(dest)
     }
 
     private fun buildNotification(): Notification {
+        val dest = CommuteStore.destTripId(this) != null
+        val channel = if (dest) DEST_CHANNEL else CHANNEL
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -153,14 +163,18 @@ class CommuteLocationService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL)
+            Notification.Builder(this, channel)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
-        val dest = CommuteStore.destTripId(this) != null
         val destLabel = CommuteStore.destLabel(this)
-        val title = if (dest) "Compartilhar até chegar" else "Trajeto automático"
+        val title = when {
+            dest && CommuteStore.destFromAssistant(this) ->
+                "Viagem iniciada pelo assistente"
+            dest -> "Compartilhar até chegar"
+            else -> "Trajeto automático"
+        }
         val text = if (dest) {
             if (destLabel.isNullOrBlank()) {
                 "Sua posição está sendo compartilhada até o destino."
@@ -183,6 +197,7 @@ class CommuteLocationService : Service() {
 
     companion object {
         const val CHANNEL = "pino_commute"
+        const val DEST_CHANNEL = "pino_dest_trip"
         const val NOTIF_ID = 41416
 
         fun start(context: Context) {

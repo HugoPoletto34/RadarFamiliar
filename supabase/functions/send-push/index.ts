@@ -187,7 +187,38 @@ async function sendFcm(
   type?: string,
 ): Promise<{ ok: boolean; invalid: boolean; error?: string }> {
   const startTrip = type === "destination_trip_device";
+  const androidDataOnly = startTrip && platform === "android";
   const iosCategory = startTrip ? "PINO_START_TRIP" : undefined;
+  const message: Record<string, unknown> = {
+    token,
+    data,
+    android: {
+      priority: "HIGH",
+      ...(androidDataOnly
+        ? {}
+        : {
+          notification: {
+            channel_id: channelId,
+            sound: "default",
+          },
+        }),
+    },
+    apns: {
+      headers: { "apns-priority": "10" },
+      payload: {
+        aps: {
+          alert: { title: text.title, body: text.body },
+          sound: "default",
+          badge: 1,
+          category: iosCategory,
+          "mutable-content": startTrip ? 1 : undefined,
+        },
+      },
+    },
+  };
+  if (!androidDataOnly) {
+    message.notification = { title: text.title, body: text.body };
+  }
   const res = await fetch(
     `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
     {
@@ -196,32 +227,7 @@ async function sendFcm(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        message: {
-          token,
-          notification: { title: text.title, body: text.body },
-          data,
-          android: {
-            priority: "HIGH",
-            notification: {
-              channel_id: channelId,
-              sound: "default",
-            },
-          },
-          apns: {
-            headers: { "apns-priority": startTrip ? "10" : "10" },
-            payload: {
-              aps: {
-                alert: { title: text.title, body: text.body },
-                sound: "default",
-                badge: 1,
-                category: iosCategory,
-                "mutable-content": startTrip ? 1 : undefined,
-              },
-            },
-          },
-        },
-      }),
+      body: JSON.stringify({ message }),
     },
   );
   if (res.ok) return { ok: true, invalid: false };
