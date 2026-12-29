@@ -9,6 +9,7 @@ import 'core/push/push_bootstrap.dart';
 import 'core/push/push_service.dart';
 import 'core/supabase/supabase_bootstrap.dart';
 import 'features/friends/services/friend_service.dart';
+import 'features/integracoes/services/integracao_service.dart';
 import 'features/radar/services/radar_service.dart';
 
 Future<void> main() async {
@@ -27,6 +28,7 @@ Future<void> main() async {
     RadarFamiliarApp(
       radarService: RadarService(client),
       friendService: FriendService(client),
+      integracaoService: IntegracaoService(client),
       locationService: LocationService(),
       pushService: push,
     ),

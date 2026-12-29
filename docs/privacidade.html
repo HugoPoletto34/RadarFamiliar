@@ -87,8 +87,8 @@
 <body>
   <main>
     <h1>Política de Privacidade — Pino</h1>
-    <p class="meta"><strong>Última atualização:</strong> 6 de novembro de 2026<br>
-    <strong>Versão:</strong> 1.0 (protótipo / TestFlight)</p>
+    <p class="meta"><strong>Última atualização:</strong> 29 de dezembro de 2026<br>
+    <strong>Versão:</strong> 1.1 (protótipo / TestFlight)</p>
 
     <p class="disclaimer">Este texto foi elaborado com base nas funcionalidades atuais do aplicativo e nas boas práticas da LGPD. <strong>Não substitui assessoria jurídica.</strong> Revise com um advogado antes de abrir o app ao público em produção.</p>
 
@@ -139,6 +139,11 @@
           <td>Automaticamente</td>
           <td>Cumprir obrigações legais (Marco Civil da Internet)</td>
         </tr>
+        <tr>
+          <td><strong>Tokens de integração</strong> (opcional)</td>
+          <td>Você gera no app, em Integrações</td>
+          <td>Autenticar um serviço externo ou assistente de IA que você escolheu, sem compartilhar sua senha</td>
+        </tr>
       </tbody>
     </table>
     <p><strong>O que não fazemos no protótipo atual:</strong></p>
@@ -178,6 +183,11 @@
           <td>Exibir o mapa</td>
           <td>Conforme política do Google Maps</td>
         </tr>
+        <tr>
+          <td><strong>Serviço externo / assistente de IA</strong> (opcional)</td>
+          <td>Só se você criar um token em Integrações e entregá-lo a esse serviço</td>
+          <td>Conforme a política do serviço que você conectar; pode estar fora do Brasil</td>
+        </tr>
       </tbody>
     </table>
     <p>Não autorizamos que esses provedores usem seus dados para fins próprios de marketing. <strong>Membros do seu grupo:</strong> quando você ativa o compartilhamento, os membros autorizados do grupo podem ver a posição conforme as regras do app.</p>
@@ -188,27 +198,38 @@
       <li><strong>Notificações</strong> (quando habilitadas): avisos sobre convites, grupo ou fim de compartilhamento temporário.</li>
     </ul>
 
-    <h2>7. Retenção e exclusão</h2>
+    <h2>7. Integrações com serviços externos e assistentes de IA</h2>
+    <p>Você pode, se quiser, gerar um <strong>token de integração</strong> no app (menu <strong>Integrações</strong>) para conectar automações ou assistentes de IA à sua conta, <strong>sem usar sua senha</strong>.</p>
+    <ul>
+      <li><strong>Finalidade:</strong> permitir que o serviço que você escolheu leia dados da sua conta no Pino (grupos, membros, amigos, convites e, se você ligar essa permissão, a <strong>última posição visível</strong> dos membros dos grupos) e, se você permitir, desligar o <em>seu</em> compartilhamento.</li>
+      <li><strong>Opcional e consciente:</strong> a leitura de localização de outras pessoas do grupo vem <strong>desligada</strong>. Só é enviada se você ativar a permissão correspondente, com aviso no app.</li>
+      <li><strong>Sem histórico:</strong> a API não entrega trajetos; apenas a última posição visível, com as mesmas regras do mapa (pausa, validade, simetria em Amigos, modo aproximado, visibilidade por grupo).</li>
+      <li><strong>Revogação:</strong> você pode revogar o token no app a qualquer momento; o acesso cai na hora. Tokens expiram (30 dias, 90 dias ou 1 ano, conforme você escolher).</li>
+      <li><strong>LGPD e transferência internacional:</strong> ao entregar o token a um serviço ou IA, você determina o destinatário. Esse destinatário pode tratar os dados em outro país. O Pino não controla o uso posterior por esse serviço; a base legal do envio é o seu <strong>consentimento</strong> (art. 7º, I). Revogar o token encerra novos acessos pelo Pino, mas não apaga o que o serviço externo já tiver recebido — peça isso direto a ele.</li>
+    </ul>
+
+    <h2>8. Retenção e exclusão</h2>
     <ul>
       <li><strong>Conta e perfil:</strong> mantidos enquanto a conta existir.</li>
       <li><strong>Última localização:</strong> enquanto o compartilhamento estiver ativo; deixa de ser exibida quando você desliga o compartilhamento.</li>
       <li><strong>Registros de acesso:</strong> até <strong>6 meses</strong>, depois apagados automaticamente, salvo obrigação legal diversa.</li>
+      <li><strong>Tokens de integração:</strong> o app guarda só o hash e o prefixo, até você revogar ou a conta ser excluída. O plaintext não fica armazenado.</li>
       <li><strong>Exclusão de conta:</strong> pelo app (quando disponível) ou pelo e-mail de contato.</li>
     </ul>
 
-    <h2>8. Segurança</h2>
+    <h2>9. Segurança</h2>
     <p>Usamos HTTPS, autenticação com token e controles de acesso no banco de dados. Se suspeitar de incidente envolvendo sua conta, escreva para o e-mail de contato.</p>
 
-    <h2>9. Seus direitos (titular)</h2>
+    <h2>10. Seus direitos (titular)</h2>
     <p>Mediante solicitação ao e-mail de contato, você pode confirmar tratamento, acessar, corrigir, eliminar, portar dados, revogar consentimento, obter informações sobre compartilhamento e peticionar à <strong>ANPD</strong>.</p>
 
-    <h2>10. Transferência internacional</h2>
-    <p>A infraestrutura principal está em São Paulo. Provedores auxiliares (e-mail, mapas) podem processar dados em outros países, com salvaguardas compatíveis com a LGPD.</p>
+    <h2>11. Transferência internacional</h2>
+    <p>A infraestrutura principal está em São Paulo. Provedores auxiliares (e-mail, mapas) podem processar dados em outros países, com salvaguardas compatíveis com a LGPD. Se você conectar um serviço externo ou assistente de IA via token de integração, esse destinatário pode tratar dados fora do Brasil — inclusive a última posição dos membros, se você ligar essa permissão. Veja a seção 7.</p>
 
-    <h2>11. Alterações desta política</h2>
+    <h2>12. Alterações desta política</h2>
     <p>Podemos atualizar esta política; a data no topo será revisada. Mudanças relevantes poderão ser comunicadas no app ou por e-mail.</p>
 
-    <h2>12. Legislação e foro</h2>
+    <h2>13. Legislação e foro</h2>
     <p>Leis da República Federativa do Brasil. Foro da comarca do domicílio do titular, nos termos do CDC, quando aplicável.</p>
 
     <footer>Pino — compartilhamento de localização com consentimento.</footer>

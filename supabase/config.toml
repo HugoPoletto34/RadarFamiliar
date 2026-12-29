@@ -410,6 +410,10 @@ deno_version = 2
 [functions.send-push]
 verify_jwt = true
 
+# Valida o próprio Bearer pino_; o JWT do Auth não entra.
+[functions.integration-api]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 

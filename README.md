@@ -20,6 +20,7 @@ lib/
   features/auth/screens/    login e AuthGate
   features/radar/           models, services, controllers, screens, widgets
   features/friends/         amizades: código pessoal, pedidos e convites de grupo
+  features/integracoes/     tokens pino_ (API HTTP para assistentes)
   shared/widgets/           LoadingView e ErrorBox
 env/                        dev.example.json e prod.example.json (copie sem ".example")
 supabase/
