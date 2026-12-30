@@ -42,6 +42,34 @@ enum CommuteHttp {
     rpc("commute_end", body: body, completion: completion ?? { _ in })
   }
 
+  static func sendDestLocation(
+    tripId: String,
+    lat: Double,
+    lng: Double,
+    accuracy: Double,
+    speed: Double,
+    completion: @escaping (NSDictionary?) -> Void
+  ) {
+    rpc(
+      "destination_trip_location",
+      body: [
+        "p_trip_id": tripId,
+        "p_lat": lat,
+        "p_lng": lng,
+        "p_accuracy_m": accuracy,
+        "p_speed": speed,
+        "p_recorded_at": isoNow(),
+      ],
+      completion: completion
+    )
+  }
+
+  static func endDest(tripId: String?, reason: String, completion: ((NSDictionary?) -> Void)? = nil) {
+    var body: [String: Any] = ["p_reason": reason]
+    if let tripId { body["p_trip_id"] = tripId }
+    rpc("destination_trip_end", body: body, completion: completion ?? { _ in })
+  }
+
   private static func rpc(
     _ name: String,
     body: [String: Any],
@@ -132,6 +160,8 @@ enum CommuteStore {
   static var deviceId: String? { defaults.string(forKey: "pino.device_id") }
   static var sessionId: String? { defaults.string(forKey: "pino.session_id") }
   static var enabled: Bool { defaults.bool(forKey: "pino.commute_enabled") }
+  static var destTripId: String? { defaults.string(forKey: "pino.dest_trip_id") }
+  static var destLabel: String? { defaults.string(forKey: "pino.dest_label") }
 
   static var flutterOwnsRefresh: Bool {
     let at = defaults.double(forKey: "pino.flutter_active_at")
@@ -163,6 +193,40 @@ enum CommuteStore {
 
   static func setSession(_ id: String?) {
     defaults.set(id, forKey: "pino.session_id")
+  }
+
+  static func saveDestTrip(
+    tripId: String,
+    lat: Double,
+    lng: Double,
+    radius: Double,
+    label: String,
+    expiresAt: String
+  ) {
+    defaults.set(tripId, forKey: "pino.dest_trip_id")
+    defaults.set(lat, forKey: "pino.dest_lat")
+    defaults.set(lng, forKey: "pino.dest_lng")
+    defaults.set(radius, forKey: "pino.dest_radius")
+    defaults.set(label, forKey: "pino.dest_label")
+    defaults.set(expiresAt, forKey: "pino.dest_expires")
+  }
+
+  static func clearDestTrip() {
+    defaults.removeObject(forKey: "pino.dest_trip_id")
+    defaults.removeObject(forKey: "pino.dest_lat")
+    defaults.removeObject(forKey: "pino.dest_lng")
+    defaults.removeObject(forKey: "pino.dest_radius")
+    defaults.removeObject(forKey: "pino.dest_label")
+    defaults.removeObject(forKey: "pino.dest_expires")
+  }
+
+  static func destRegion() -> (lat: Double, lng: Double, radius: Double)? {
+    guard destTripId != nil else { return nil }
+    return (
+      defaults.double(forKey: "pino.dest_lat"),
+      defaults.double(forKey: "pino.dest_lng"),
+      defaults.double(forKey: "pino.dest_radius")
+    )
   }
 
   static func clear() {

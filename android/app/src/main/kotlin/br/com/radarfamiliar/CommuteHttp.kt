@@ -51,6 +51,30 @@ object CommuteHttp {
         return rpc(context, "commute_end", body)
     }
 
+    fun sendDestLocation(
+        context: Context,
+        tripId: String,
+        lat: Double,
+        lng: Double,
+        accuracy: Float?,
+        speed: Float?,
+    ): JSONObject? {
+        val body = JSONObject()
+            .put("p_trip_id", tripId)
+            .put("p_lat", lat)
+            .put("p_lng", lng)
+            .put("p_recorded_at", iso.format(Date()))
+        if (accuracy != null) body.put("p_accuracy_m", accuracy.toDouble())
+        if (speed != null) body.put("p_speed", speed.toDouble())
+        return rpc(context, "destination_trip_location", body)
+    }
+
+    fun endDest(context: Context, tripId: String?, reason: String): JSONObject? {
+        val body = JSONObject().put("p_reason", reason)
+        if (tripId != null) body.put("p_trip_id", tripId)
+        return rpc(context, "destination_trip_end", body)
+    }
+
     private fun rpc(context: Context, name: String, body: JSONObject): JSONObject? {
         val wake = shortWake(context)
         return try {

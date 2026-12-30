@@ -22,6 +22,7 @@ class IntegrationToken {
   static const scopeRead = 'read';
   static const scopeLocationRead = 'location:read';
   static const scopeSharingStop = 'sharing:stop';
+  static const scopeTripStart = 'trip:start';
 
   static const expiryOptions = [30, 90, 365];
   static const defaultExpiryDays = 90;
@@ -49,6 +50,7 @@ class IntegrationToken {
   bool get canRead => scopes.contains(scopeRead);
   bool get canReadLocation => scopes.contains(scopeLocationRead);
   bool get canStopSharing => scopes.contains(scopeSharingStop);
+  bool get canStartTrip => scopes.contains(scopeTripStart);
 
   bool get restrictsGroups =>
       allowedGroupIds != null && allowedGroupIds!.isNotEmpty;
@@ -88,6 +90,7 @@ class IntegrationToken {
     scopeRead => 'Leitura',
     scopeLocationRead => 'Ver localização',
     scopeSharingStop => 'Desligar compartilhamento',
+    scopeTripStart => 'Iniciar viagem até um destino',
     _ => scope,
   };
 

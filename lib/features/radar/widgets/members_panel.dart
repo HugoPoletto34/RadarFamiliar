@@ -47,8 +47,13 @@ class _MembersPanelState extends State<MembersPanel> {
         color: meColor,
         on:
             (c.sharing.on && !c.sharing.expired) ||
-            (meMember?.commuteActive ?? false),
-        status: (meMember?.commuteActive ?? false)
+            (meMember?.commuteActive ?? false) ||
+            c.myDestTrip.active,
+        status: c.myDestTrip.active
+            ? (c.myDestTrip.waitingDevice
+                  ? 'Aguardando o aparelho'
+                  : 'Até ${c.myDestTrip.destLabel ?? 'o destino'}')
+            : (meMember?.commuteActive ?? false)
             ? 'Trajeto automático'
             : shortSharingLabel(c.sharing),
         updated: me == null ? null : seenAgo(me.timestamp),
@@ -60,7 +65,7 @@ class _MembersPanelState extends State<MembersPanel> {
           name: f.name,
           initial: f.initial,
           color: c.colorOf(f.userId),
-          on: f.isSharing,
+          on: f.isSharing || c.tripOf(f.userId) != null,
           status: _statusOf(f),
           updated: f.hasPosition ? seenAgo(f.lastSeenAt) : null,
           canFocus: f.hasPosition,
@@ -69,6 +74,13 @@ class _MembersPanelState extends State<MembersPanel> {
   }
 
   String _statusOf(MemberLocation m) {
+    final trip = widget.controller.tripOf(m.userId);
+    if (trip != null) {
+      final eta = trip.etaLabel();
+      final place = trip.destLabel ?? 'o destino';
+      if (eta.isEmpty) return 'Indo para $place';
+      return 'Indo para $place · ~$eta';
+    }
     if (m.commuteActive) return 'Trajeto automático';
     if (m.status == 'paused') return 'Pausado';
     if (!m.isSharing) return 'Não compartilhando';

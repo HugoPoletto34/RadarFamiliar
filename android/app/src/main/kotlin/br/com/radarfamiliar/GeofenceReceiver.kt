@@ -19,6 +19,18 @@ class GeofenceReceiver : BroadcastReceiver() {
     }
 
     private fun handle(context: Context, ids: List<String>, transition: Int) {
+        if (ids.contains(GeofenceHelper.DEST) &&
+            transition == Geofence.GEOFENCE_TRANSITION_ENTER
+        ) {
+            val tripId = CommuteStore.destTripId(context) ?: return
+            CommuteHttp.endDest(context, tripId, "arrived")
+            CommuteStore.clearDestTrip(context)
+            GeofenceHelper.unregisterDest(context)
+            if (CommuteStore.sessionId(context) == null) {
+                CommuteLocationService.stop(context)
+            }
+            return
+        }
         if (!CommuteStore.enabled(context)) return
         val home = ids.contains(GeofenceHelper.HOME)
         val work = ids.contains(GeofenceHelper.WORK)

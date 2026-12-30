@@ -1,6 +1,10 @@
 // API HTTP de Integrações (tokens pino_). Não registra coordenadas.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { hashToken, isIntegrationTokenFormat } from "./crypto.ts";
+import { hashToken, hasScope, isIntegrationTokenFormat } from "./crypto.ts";
+import {
+  googlePlaceDetails,
+  searchPlaces,
+} from "../_shared/places.ts";
 import {
   authorizeRoute,
   CORS_HEADERS,
@@ -74,8 +78,33 @@ Deno.serve(async (req) => {
       logAccess(route.name, access.status, auth.tokenId);
       return jsonResponse(access.payload ?? { error: "forbidden" }, access.status);
     }
+    if (
+      route.name === "stopCurrentTrip" &&
+      !hasScope(auth.scopes, "trip:start") &&
+      !hasScope(auth.scopes, "sharing:stop")
+    ) {
+      logAccess(route.name, 403, auth.tokenId);
+      return jsonResponse({
+        error: "forbidden",
+        message: "Este token não tem permissão de trip:start.",
+        requiredScope: "trip:start",
+        scopes: auth.scopes,
+      }, 403);
+    }
 
-    const payload = await dispatch(admin, route, auth);
+    let body: Record<string, unknown> = {};
+    if (req.method === "POST") {
+      try {
+        const parsed = await req.json();
+        if (parsed && typeof parsed === "object") {
+          body = parsed as Record<string, unknown>;
+        }
+      } catch {
+        body = {};
+      }
+    }
+
+    const payload = await dispatch(admin, route, auth, body);
     logAccess(route.name, 200, auth.tokenId);
     return jsonResponse(payload as Record<string, unknown>);
   } catch (error) {
@@ -179,6 +208,7 @@ async function dispatch(
   admin: Admin,
   route: { name: string; params: Record<string, string> },
   auth: TokenContext,
+  body: Record<string, unknown> = {},
 ): Promise<Record<string, unknown>> {
   const allowed = auth.allowedGroupIds;
   switch (route.name) {
@@ -256,9 +286,142 @@ async function dispatch(
         p_group_id: null,
         p_allowed_group_ids: allowed,
       });
+    case "listContacts": {
+      const rows = await rpcRows(admin, "integration_list_contacts", {
+        p_user_id: auth.userId,
+      });
+      return {
+        contacts: rows.map((r) => ({
+          id: r.user_id,
+          displayName: r.display_name,
+        })),
+      };
+    }
+    case "searchPlaces":
+      return await handlePlacesSearch(admin, auth.userId, body);
+    case "startTrip":
+      return await handleStartTrip(admin, auth.userId, body);
+    case "currentTrip":
+      return await rpcJson(admin, "integration_destination_trip_get", {
+        p_user_id: auth.userId,
+      });
+    case "stopCurrentTrip":
+      return await rpcJson(admin, "integration_destination_trip_stop", {
+        p_user_id: auth.userId,
+      });
     default:
       throw notFound();
   }
+}
+
+async function handlePlacesSearch(
+  admin: Admin,
+  userId: string,
+  body: Record<string, unknown>,
+) {
+  const allowed = await rpcBool(admin, "integration_places_search_consume", {
+    p_user_id: userId,
+  });
+  if (!allowed) {
+    const err = new Error("Muitas buscas. Espere um minuto.");
+    Object.assign(err, { status: 429, code: "rate_limited" });
+    throw err;
+  }
+  const query = String(body.query ?? body.q ?? "").trim();
+  const action = body.action === "geocode" ? "geocode" : "autocomplete";
+  const placeId = String(body.placeId ?? "").trim();
+  const lat = typeof body.lat === "number" ? body.lat : undefined;
+  const lng = typeof body.lng === "number" ? body.lng : undefined;
+  const key = Deno.env.get("GOOGLE_PLACES_API_KEY") ?? "";
+  if (placeId && key) {
+    const details = await googlePlaceDetails(placeId, key);
+    return { provider: "google", suggestions: details ? [details] : [] };
+  }
+  return await searchPlaces({
+    query,
+    action,
+    lat,
+    lng,
+    apiKey: key || null,
+  });
+}
+
+async function handleStartTrip(
+  admin: Admin,
+  userId: string,
+  body: Record<string, unknown>,
+) {
+  const dest = (body.destination ?? body) as Record<string, unknown>;
+  let lat = numberOrUndef(dest.lat);
+  let lng = numberOrUndef(dest.lng);
+  let label = String(dest.label ?? dest.query ?? body.query ?? "").trim();
+  const query = String(dest.query ?? body.query ?? "").trim();
+  if ((lat == null || lng == null) && query) {
+    const found = await searchPlaces({
+      query,
+      action: "geocode",
+      apiKey: Deno.env.get("GOOGLE_PLACES_API_KEY") || null,
+    });
+    const hit = found.suggestions[0];
+    if (!hit?.lat || !hit?.lng) {
+      throw Object.assign(new Error("place_not_found"), { status: 400 });
+    }
+    lat = hit.lat;
+    lng = hit.lng;
+    if (!label) label = hit.label;
+  }
+  if (lat == null || lng == null || !label) {
+    throw Object.assign(new Error("invalid_destination"), { status: 400 });
+  }
+
+  const contacts = await rpcRows(admin, "integration_list_contacts", {
+    p_user_id: userId,
+  });
+  const ids = resolveRecipients(body, contacts);
+  if (ids.length === 0) {
+    throw Object.assign(new Error("recipients_required"), { status: 400 });
+  }
+
+  return await rpcJson(admin, "integration_destination_trip_start", {
+    p_user_id: userId,
+    p_dest_lat: lat,
+    p_dest_lng: lng,
+    p_dest_label: label,
+    p_recipient_ids: ids,
+    p_max_minutes: numberOrUndef(body.max_minutes) ?? 180,
+    p_radius_m: numberOrUndef(body.radius_m) ?? 200,
+    p_eta_at: null,
+  });
+}
+
+function resolveRecipients(
+  body: Record<string, unknown>,
+  contacts: Record<string, unknown>[],
+): string[] {
+  const rawIds = Array.isArray(body.recipient_ids) ? body.recipient_ids : [];
+  const rawNames = Array.isArray(body.recipients)
+    ? body.recipients
+    : Array.isArray(body.recipient_names)
+    ? body.recipient_names
+    : [];
+  const ids = new Set<string>();
+  for (const id of rawIds) {
+    const value = String(id);
+    if (contacts.some((c) => c.user_id === value)) ids.add(value);
+  }
+  for (const name of rawNames) {
+    const needle = String(name).trim().toLowerCase();
+    const hit = contacts.find((c) =>
+      String(c.display_name ?? "").trim().toLowerCase() === needle
+    );
+    if (hit?.user_id) ids.add(String(hit.user_id));
+  }
+  return [...ids];
+}
+
+function numberOrUndef(value: unknown): number | undefined {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : undefined;
 }
 
 async function rpcRows(
@@ -283,6 +446,16 @@ async function rpcJson(
     return data as Record<string, unknown>;
   }
   return { ok: true };
+}
+
+async function rpcBool(
+  admin: Admin,
+  fn: string,
+  params: Record<string, unknown>,
+): Promise<boolean> {
+  const { data, error } = await admin.rpc(fn, params);
+  if (error) throw rpcError(error.message);
+  return data === true;
 }
 
 function mapGroup(row: Record<string, unknown>) {

@@ -62,6 +62,15 @@ Deno.test("matchRoute só aceita a allowlist", () => {
   );
   assertEquals(stop?.scope, "sharing:stop");
   assertEquals(matchRoute("POST", "/me/sharing/stop")?.name, "stopAllSharing");
+  assertEquals(matchRoute("GET", "/contacts")?.name, "listContacts");
+  assertEquals(matchRoute("GET", "/contacts")?.scope, "read");
+  assertEquals(matchRoute("POST", "/places/search")?.name, "searchPlaces");
+  assertEquals(matchRoute("POST", "/places/search")?.scope, "trip:start");
+  assertEquals(matchRoute("POST", "/trips")?.name, "startTrip");
+  assertEquals(matchRoute("GET", "/trips/current")?.name, "currentTrip");
+  assertEquals(matchRoute("GET", "/trips/current")?.scope, "trip:start");
+  assertEquals(matchRoute("POST", "/trips/current/stop")?.name, "stopCurrentTrip");
+  assertEquals(matchRoute("POST", "/trips/current/stop")?.scope, null);
   assertEquals(matchRoute("GET", "/secret"), null);
   assertEquals(matchRoute("DELETE", "/groups"), null);
   assertEquals(matchRoute("POST", "/groups"), null);
@@ -79,6 +88,9 @@ Deno.test("authorizeRoute exige o scope da rota", () => {
   assertEquals(denied.status, 403);
   assertEquals(denied.payload?.requiredScope, "location:read");
   assertEquals(authorizeRoute(locs, ["read", "location:read"]).allowed, true);
+  const trips = matchRoute("POST", "/trips")!;
+  assertEquals(authorizeRoute(trips, ["read"]).allowed, false);
+  assertEquals(authorizeRoute(trips, ["read", "trip:start"]).allowed, true);
   const missing = authorizeRoute(null, ["read"]);
   assertEquals(missing.status, 404);
 });

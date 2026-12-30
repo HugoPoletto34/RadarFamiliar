@@ -5,6 +5,8 @@ import '../../features/integracoes/services/integracao_service.dart';
 import '../../features/radar/services/radar_service.dart';
 import '../../features/trajeto/services/trajeto_native.dart';
 import '../../features/trajeto/services/trajeto_service.dart';
+import '../../features/viagem/services/places_service.dart';
+import '../../features/viagem/services/viagem_service.dart';
 import '../location/location_service.dart';
 import '../location/sharing_coordinator.dart';
 import '../push/push_service.dart';
@@ -19,6 +21,8 @@ class AppScope extends InheritedWidget {
     required this.integracaoService,
     required this.trajetoService,
     required this.trajetoNative,
+    required this.viagemService,
+    required this.placesService,
     required this.sharingCoordinator,
     required this.locationService,
     this.pushService,
@@ -30,6 +34,8 @@ class AppScope extends InheritedWidget {
   final IntegracaoService integracaoService;
   final TrajetoService trajetoService;
   final TrajetoNative trajetoNative;
+  final ViagemService viagemService;
+  final PlacesService placesService;
   final SharingCoordinator sharingCoordinator;
   final LocationService locationService;
   final PushService? pushService;
@@ -47,6 +53,8 @@ class AppScope extends InheritedWidget {
       integracaoService != oldWidget.integracaoService ||
       trajetoService != oldWidget.trajetoService ||
       trajetoNative != oldWidget.trajetoNative ||
+      viagemService != oldWidget.viagemService ||
+      placesService != oldWidget.placesService ||
       sharingCoordinator != oldWidget.sharingCoordinator ||
       locationService != oldWidget.locationService ||
       pushService != oldWidget.pushService;

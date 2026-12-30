@@ -15,12 +15,14 @@ class GoogleRadarMap extends StatefulWidget {
     required this.initialLat,
     required this.initialLng,
     required this.onReady,
+    this.onLongPress,
   });
 
   final List<RadarPin> pins;
   final double initialLat;
   final double initialLng;
   final ValueChanged<RadarMapHandle> onReady;
+  final void Function(double lat, double lng)? onLongPress;
 
   @override
   State<GoogleRadarMap> createState() => _GoogleRadarMapState();
@@ -115,6 +117,8 @@ class _GoogleRadarMapState extends State<GoogleRadarMap>
         _map = m;
         widget.onReady(this);
       },
+      onLongPress: (pos) =>
+          widget.onLongPress?.call(pos.latitude, pos.longitude),
       markers: {
         for (final p in widget.pins)
           if (_icons[_key(p)] case final icon?)

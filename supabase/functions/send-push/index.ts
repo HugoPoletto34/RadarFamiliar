@@ -16,6 +16,7 @@ type OutboxRow = {
 type DeviceRow = {
   id: string;
   fcm_token: string;
+  platform?: string;
 };
 
 type ServiceAccount = {
@@ -122,7 +123,7 @@ async function deliver(
 
   const { data: devices, error } = await admin
     .from("devices")
-    .select("id, fcm_token")
+    .select("id, fcm_token, platform")
     .eq("user_id", row.user_id);
   if (error) {
     await mark(admin, row.id, null, error.message);
@@ -142,8 +143,10 @@ async function deliver(
       projectId,
       accessToken,
       device.fcm_token,
-      text,
+      deviceText(row.type, payload, device.platform, text),
       data,
+      device.platform,
+      row.type,
     );
     if (result.ok) {
       delivered += 1;
@@ -180,7 +183,42 @@ async function sendFcm(
   token: string,
   text: { title: string; body: string },
   data: Record<string, string>,
+  platform?: string,
+  type?: string,
 ): Promise<{ ok: boolean; invalid: boolean; error?: string }> {
+  const startTrip = type === "destination_trip_device";
+  const androidDataOnly = startTrip && platform === "android";
+  const iosCategory = startTrip ? "PINO_START_TRIP" : undefined;
+  const message: Record<string, unknown> = {
+    token,
+    data,
+    android: {
+      priority: "HIGH",
+      ...(androidDataOnly
+        ? {}
+        : {
+          notification: {
+            channel_id: channelId,
+            sound: "default",
+          },
+        }),
+    },
+    apns: {
+      headers: { "apns-priority": "10" },
+      payload: {
+        aps: {
+          alert: { title: text.title, body: text.body },
+          sound: "default",
+          badge: 1,
+          category: iosCategory,
+          "mutable-content": startTrip ? 1 : undefined,
+        },
+      },
+    },
+  };
+  if (!androidDataOnly) {
+    message.notification = { title: text.title, body: text.body };
+  }
   const res = await fetch(
     `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
     {
@@ -189,30 +227,7 @@ async function sendFcm(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        message: {
-          token,
-          notification: { title: text.title, body: text.body },
-          data,
-          android: {
-            priority: "HIGH",
-            notification: {
-              channel_id: channelId,
-              sound: "default",
-            },
-          },
-          apns: {
-            headers: { "apns-priority": "10" },
-            payload: {
-              aps: {
-                alert: { title: text.title, body: text.body },
-                sound: "default",
-                badge: 1,
-              },
-            },
-          },
-        },
-      }),
+      body: JSON.stringify({ message }),
     },
   );
   if (res.ok) return { ok: true, invalid: false };
@@ -292,6 +307,37 @@ function pushText(type: string, payload: Record<string, unknown>) {
         title: "Trajeto automático",
         body: member ? `${member} chegou.` : "Alguém chegou.",
       };
+    case "destination_trip_started": {
+      const dest = clean(payload.dest_label);
+      const eta = etaClock(payload.eta_at);
+      const who = member ?? "Alguém";
+      const place = dest ?? "o destino";
+      return {
+        title: "A caminho",
+        body: eta
+          ? `${who} está indo para ${place} — chegada prevista ~${eta}`
+          : `${who} está indo para ${place}`,
+      };
+    }
+    case "destination_trip_arrived":
+      return {
+        title: "Chegou",
+        body: member ? `${member} chegou` : "Alguém chegou",
+      };
+    case "destination_trip_ended":
+      return {
+        title: "Compartilhamento encerrado",
+        body: member
+          ? `O compartilhamento de ${member} foi encerrado`
+          : "Compartilhamento encerrado",
+      };
+    case "destination_trip_device": {
+      const dest = clean(payload.dest_label);
+      return {
+        title: "Viagem iniciada pelo assistente",
+        body: dest ? `Indo para ${dest} — Parar` : "Parar",
+      };
+    }
     default:
       return {
         title: clean(payload.title) ?? "Pino",
@@ -312,6 +358,31 @@ function alertBody(watcher: string | null, place: string | null) {
   if (watcher) return `${watcher} criou um alerta sobre você`;
   if (place) return `Criaram um alerta sobre você em ${place}`;
   return "Criaram um alerta sobre você";
+}
+
+function deviceText(
+  type: string,
+  payload: Record<string, unknown>,
+  platform: string | undefined,
+  fallback: { title: string; body: string },
+): { title: string; body: string } {
+  if (type !== "destination_trip_device" || platform !== "ios") return fallback;
+  const dest = clean(payload.dest_label) ?? "o destino";
+  return {
+    title: "Iniciar viagem?",
+    body: `Iniciar viagem até ${dest}?`,
+  };
+}
+
+function etaClock(value: unknown): string | null {
+  if (value == null) return null;
+  const raw = String(value).trim();
+  if (!raw || raw === "null") return null;
+  const at = new Date(raw);
+  if (Number.isNaN(at.getTime())) return null;
+  const hh = String(at.getHours()).padStart(2, "0");
+  const mm = String(at.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
 }
 
 function clean(value: unknown): string | null {

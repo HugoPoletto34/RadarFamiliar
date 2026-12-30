@@ -9,8 +9,17 @@ class CommuteActionReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_STOP) return
         Thread {
             val app = context.applicationContext
-            CommuteHttp.end(app, CommuteStore.sessionId(app), "manual_stop")
-            CommuteStore.setSession(app, null, null)
+            val destId = CommuteStore.destTripId(app)
+            if (destId != null) {
+                CommuteHttp.endDest(app, destId, "manual_stop")
+                CommuteStore.clearDestTrip(app)
+                GeofenceHelper.unregisterDest(app)
+            }
+            val session = CommuteStore.sessionId(app)
+            if (session != null) {
+                CommuteHttp.end(app, session, "manual_stop")
+                CommuteStore.setSession(app, null, null)
+            }
             CommuteLocationService.stop(app)
         }.start()
     }

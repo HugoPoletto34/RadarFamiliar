@@ -46,16 +46,61 @@ class CommuteChannel(
                 }
                 "clear" -> {
                     GeofenceHelper.unregister(context)
-                    CommuteLocationService.stop(context)
                     CommuteStore.clear(context)
+                    if (CommuteStore.destTripId(context) == null) {
+                        CommuteLocationService.stop(context)
+                    }
                     result.success(null)
                 }
                 "isTripActive" -> result.success(CommuteLocationService.isRunning(context))
-                "stopTrip" -> {
-                    val session = CommuteStore.sessionId(context)
+                "isDestTripActive" -> result.success(CommuteStore.destTripId(context) != null)
+                "startDestTrip" -> {
+                    val tripId = call.argument<String>("tripId") ?: ""
+                    if (tripId.isBlank()) {
+                        result.error("dest", "Viagem ausente.", null)
+                        return
+                    }
+                    CommuteStore.saveDestTrip(
+                        context,
+                        tripId,
+                        (call.argument<Number>("lat") ?: 0).toDouble(),
+                        (call.argument<Number>("lng") ?: 0).toDouble(),
+                        (call.argument<Number>("radiusM") ?: 200).toFloat(),
+                        call.argument<String>("label") ?: "",
+                        call.argument<String>("expiresAt") ?: "",
+                    )
+                    GeofenceHelper.registerDest(context)
+                    CommuteLocationService.start(context)
+                    result.success(null)
+                }
+                "stopDestTrip" -> {
+                    val endServer = call.argument<Boolean>("endOnServer") != false
                     Thread {
-                        CommuteHttp.end(context, session, "manual_stop")
-                        CommuteStore.setSession(context, null, null)
+                        val destId = CommuteStore.destTripId(context)
+                        if (endServer && destId != null) {
+                            CommuteHttp.endDest(context, destId, "manual_stop")
+                        }
+                        CommuteStore.clearDestTrip(context)
+                        GeofenceHelper.unregisterDest(context)
+                        if (CommuteStore.sessionId(context) == null) {
+                            CommuteLocationService.stop(context)
+                        }
+                    }.start()
+                    result.success(null)
+                }
+                "stopTrip" -> {
+                    Thread {
+                        val destId = CommuteStore.destTripId(context)
+                        if (destId != null) {
+                            CommuteHttp.endDest(context, destId, "manual_stop")
+                            CommuteStore.clearDestTrip(context)
+                            GeofenceHelper.unregisterDest(context)
+                        }
+                        val session = CommuteStore.sessionId(context)
+                        if (session != null) {
+                            CommuteHttp.end(context, session, "manual_stop")
+                            CommuteStore.setSession(context, null, null)
+                        }
                         CommuteLocationService.stop(context)
                     }.start()
                     result.success(null)

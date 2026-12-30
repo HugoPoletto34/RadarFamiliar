@@ -3,6 +3,7 @@ export const ALLOWED_SCOPES = Object.freeze([
   "read",
   "location:read",
   "sharing:stop",
+  "trip:start",
 ]);
 
 export function isIntegrationTokenFormat(token: string): boolean {

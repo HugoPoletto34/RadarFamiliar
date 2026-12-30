@@ -28,13 +28,16 @@ class CommuteLocationService : Service() {
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             val loc = result.lastLocation ?: return
-            val sessionId = CommuteStore.sessionId(this@CommuteLocationService) ?: run {
+            val destId = CommuteStore.destTripId(this@CommuteLocationService)
+            val sessionId = CommuteStore.sessionId(this@CommuteLocationService)
+            if (destId == null && sessionId == null) {
                 stopSelf()
                 return
             }
             val now = System.currentTimeMillis()
             val speed = loc.speed
             val minInterval = when {
+                destId != null -> 20_000L
                 speed < 0.8f -> 90_000L
                 speed < 3f -> 45_000L
                 else -> 30_000L
@@ -45,17 +48,37 @@ class CommuteLocationService : Service() {
             lastSentAt = now
             lastHeartbeat = now
             Thread {
-                val json = CommuteHttp.sendLocation(
-                    this@CommuteLocationService,
-                    sessionId,
-                    loc.latitude,
-                    loc.longitude,
-                    loc.accuracy,
-                    loc.speed,
-                )
+                val json = if (destId != null) {
+                    CommuteHttp.sendDestLocation(
+                        this@CommuteLocationService,
+                        destId,
+                        loc.latitude,
+                        loc.longitude,
+                        loc.accuracy,
+                        loc.speed,
+                    )
+                } else {
+                    CommuteHttp.sendLocation(
+                        this@CommuteLocationService,
+                        sessionId!!,
+                        loc.latitude,
+                        loc.longitude,
+                        loc.accuracy,
+                        loc.speed,
+                    )
+                }
                 if (json?.optBoolean("stop") == true) {
-                    CommuteStore.setSession(this@CommuteLocationService, null, null)
-                    stopSelf()
+                    if (destId != null) {
+                        CommuteStore.clearDestTrip(this@CommuteLocationService)
+                        GeofenceHelper.unregisterDest(this@CommuteLocationService)
+                    } else {
+                        CommuteStore.setSession(this@CommuteLocationService, null, null)
+                    }
+                    if (CommuteStore.destTripId(this@CommuteLocationService) == null &&
+                        CommuteStore.sessionId(this@CommuteLocationService) == null
+                    ) {
+                        stopSelf()
+                    }
                 }
             }.start()
         }
@@ -107,16 +130,26 @@ class CommuteLocationService : Service() {
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        val commute = NotificationChannel(
             CHANNEL,
             "Trajeto automático",
             NotificationManager.IMPORTANCE_LOW,
         )
-        channel.description = "Aparece enquanto o Pino compartilha o trajeto para o trabalho."
-        getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
+        commute.description = "Aparece enquanto o Pino compartilha o trajeto para o trabalho."
+        manager.createNotificationChannel(commute)
+        val dest = NotificationChannel(
+            DEST_CHANNEL,
+            "Compartilhar até chegar",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        )
+        dest.description = "Aparece enquanto o Pino compartilha a viagem até o destino."
+        manager.createNotificationChannel(dest)
     }
 
     private fun buildNotification(): Notification {
+        val dest = CommuteStore.destTripId(this) != null
+        val channel = if (dest) DEST_CHANNEL else CHANNEL
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -130,15 +163,31 @@ class CommuteLocationService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL)
+            Notification.Builder(this, channel)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        val destLabel = CommuteStore.destLabel(this)
+        val title = when {
+            dest && CommuteStore.destFromAssistant(this) ->
+                "Viagem iniciada pelo assistente"
+            dest -> "Compartilhar até chegar"
+            else -> "Trajeto automático"
+        }
+        val text = if (dest) {
+            if (destLabel.isNullOrBlank()) {
+                "Sua posição está sendo compartilhada até o destino."
+            } else {
+                "Indo para $destLabel"
+            }
+        } else {
+            "Sua posição está sendo compartilhada no trajeto."
+        }
         return builder
             .setSmallIcon(R.drawable.ic_stat_radar)
-            .setContentTitle("Trajeto automático")
-            .setContentText("Sua posição está sendo compartilhada no trajeto.")
+            .setContentTitle(title)
+            .setContentText(text)
             .setOngoing(true)
             .setColor(0xFF0F4C5C.toInt())
             .setContentIntent(open)
@@ -148,6 +197,7 @@ class CommuteLocationService : Service() {
 
     companion object {
         const val CHANNEL = "pino_commute"
+        const val DEST_CHANNEL = "pino_dest_trip"
         const val NOTIF_ID = 41416
 
         fun start(context: Context) {
@@ -164,7 +214,8 @@ class CommuteLocationService : Service() {
         }
 
         fun isRunning(context: Context): Boolean {
-            return CommuteStore.sessionId(context) != null
+            return CommuteStore.sessionId(context) != null ||
+                CommuteStore.destTripId(context) != null
         }
     }
 }

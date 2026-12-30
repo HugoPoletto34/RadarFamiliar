@@ -14,6 +14,8 @@ import '../../friends/screens/add_friend_screen.dart';
 import '../../friends/screens/friends_screen.dart';
 import '../../integracoes/screens/integracoes_screen.dart';
 import '../../trajeto/screens/trajeto_screen.dart';
+import '../../viagem/models/trip_models.dart';
+import '../../viagem/screens/viagem_screen.dart';
 import '../controllers/radar_controller.dart';
 import '../widgets/avatar_style.dart';
 import '../widgets/map/google_radar_map.dart';
@@ -71,6 +73,10 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _onPushOpen(PushOpen open) {
+    if (open.data['type'] == 'destination_trip_device') {
+      unawaited(_coordinator?.startDestFromPush(open.data));
+      return;
+    }
     final groupId = open.groupId;
     if (groupId == null) return;
     _groupFromPush = groupId;
@@ -115,9 +121,10 @@ class _MapScreenState extends State<MapScreen> {
   List<RadarPin> _pins() {
     final c = _controller;
     final me = c.myPosition;
-    return [
+    final seen = <String>{};
+    final pins = <RadarPin>[
       for (final f in c.friends)
-        if (f.isSharing && f.hasPosition)
+        if ((f.isSharing || c.tripOf(f.userId) != null) && f.hasPosition)
           RadarPin(
             id: f.userId,
             label: f.initial,
@@ -125,9 +132,11 @@ class _MapScreenState extends State<MapScreen> {
             lat: f.lat!,
             lng: f.lng!,
             title: f.name,
-            snippet: f.commuteActive
-                ? 'Trajeto automático'
-                : sharingDurationLabel(c.sharingOf(f.userId)),
+            snippet:
+                _tripSnippet(c.tripOf(f.userId)) ??
+                (f.commuteActive
+                    ? 'Trajeto automático'
+                    : sharingDurationLabel(c.sharingOf(f.userId))),
           ),
       if (me != null)
         RadarPin(
@@ -137,10 +146,54 @@ class _MapScreenState extends State<MapScreen> {
           lat: me.latitude,
           lng: me.longitude,
           title: c.myName,
-          snippet: sharingDurationLabel(c.sharing),
+          snippet:
+              _tripSnippet(c.myDestTrip) ?? sharingDurationLabel(c.sharing),
           isMe: true,
         ),
     ];
+    for (final p in pins) {
+      seen.add(p.id);
+    }
+    for (final trip in c.visibleTrips) {
+      if (trip.travelerId == c.myId) continue;
+      if (seen.contains(trip.travelerId)) continue;
+      if (trip.lat == null || trip.lng == null) continue;
+      pins.add(
+        RadarPin(
+          id: trip.travelerId ?? trip.id ?? 'trip',
+          label: '•',
+          color: AppColors.tertiary,
+          lat: trip.lat!,
+          lng: trip.lng!,
+          title: trip.destLabel ?? 'A caminho',
+          snippet: _tripSnippet(trip) ?? 'A caminho',
+        ),
+      );
+    }
+    for (final trip in c.visibleTrips) {
+      if (!trip.hasDest) continue;
+      pins.add(
+        RadarPin(
+          id: 'dest-${trip.id}',
+          label: '↓',
+          color: AppColors.tertiaryDark,
+          lat: trip.destLat!,
+          lng: trip.destLng!,
+          title: trip.destLabel ?? 'Destino',
+          snippet: _tripSnippet(trip) ?? 'Destino da viagem',
+        ),
+      );
+    }
+    return pins;
+  }
+
+  String? _tripSnippet(DestinationTrip? trip) {
+    if (trip == null || !trip.active) return null;
+    final place = trip.destLabel ?? 'o destino';
+    final eta = trip.etaLabel();
+    if (trip.waitingDevice) return 'Aguardando o aparelho';
+    if (eta.isEmpty) return 'Indo para $place (posição exata)';
+    return 'Indo para $place · chegada ~$eta';
   }
 
   Future<void> _openAddFriend({String? initialCode}) async {
@@ -167,6 +220,40 @@ class _MapScreenState extends State<MapScreen> {
     await Navigator.of(
       context,
     ).push<void>(MaterialPageRoute(builder: (_) => const TrajetoScreen()));
+  }
+
+  Future<void> _openViagem({PlaceSuggestion? dest}) async {
+    final started = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ViagemScreen(initialDest: dest)),
+    );
+    if (started == true) await _coordinator?.sync();
+  }
+
+  Future<void> _longPressDest(double lat, double lng) async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Compartilhar até chegar?'),
+        content: const Text(
+          'Usar este ponto do mapa como destino? Quem você escolher '
+          'verá sua posição exata só durante a viagem.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Escolher destino'),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    await _openViagem(
+      dest: PlaceSuggestion(label: 'Ponto no mapa', lat: lat, lng: lng),
+    );
   }
 
   Future<void> _openMembers() async {
@@ -199,6 +286,21 @@ class _MapScreenState extends State<MapScreen> {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => GroupsScreen(controller: _controller)),
     );
+  }
+
+  Future<void> _stopDest() async {
+    try {
+      final scope = AppScope.of(context);
+      await scope.viagemService.end(tripId: _controller.myDestTrip.id);
+      await scope.trajetoNative.stopDestTrip(endOnServer: false);
+      await _coordinator?.sync();
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
   }
 
   Future<void> _share() async {
@@ -267,9 +369,11 @@ class _MapScreenState extends State<MapScreen> {
     final meCommute =
         c.members.where((m) => m.userId == c.myId).firstOrNull?.commuteActive ??
         false;
+    final destOn = c.myDestTrip.active;
     final commuteOn =
         AppScope.of(context).sharingCoordinator.commute.tripActive || meCommute;
-    final sharingOn = (c.sharing.on && !c.sharing.expired) || commuteOn;
+    final sharingOn =
+        (c.sharing.on && !c.sharing.expired) || commuteOn || destOn;
     final pins = _pins();
     final hiddenFriends = c.friends
         .where((f) => f.isSharing && !f.hasPosition)
@@ -277,6 +381,10 @@ class _MapScreenState extends State<MapScreen> {
     final scheme = Theme.of(context).colorScheme;
     final statusText = !c.hasGroup
         ? 'Crie um grupo para compartilhar'
+        : destOn
+        ? (c.myDestTrip.waitingDevice
+              ? 'Aguardando o aparelho'
+              : 'Até ${c.myDestTrip.destLabel ?? 'o destino'}')
         : commuteOn
         ? 'Trajeto automático'
         : (c.sharing.on && !c.sharing.expired)
@@ -298,6 +406,7 @@ class _MapScreenState extends State<MapScreen> {
                 initialLat: _startLat,
                 initialLng: _startLng,
                 onReady: _onMapReady,
+                onLongPress: _longPressDest,
               )
             else
               OsmRadarMap(
@@ -305,6 +414,7 @@ class _MapScreenState extends State<MapScreen> {
                 initialLat: _startLat,
                 initialLng: _startLng,
                 onReady: _onMapReady,
+                onLongPress: _longPressDest,
               ),
             Positioned(
               top: MediaQuery.paddingOf(context).top + AppDimens.spaceSm,
@@ -327,6 +437,7 @@ class _MapScreenState extends State<MapScreen> {
                         membersCount: c.friends.length + (c.hasGroup ? 1 : 0),
                         onFriends: _openFriends,
                         onMembers: _openMembers,
+                        onViagem: _openViagem,
                         onTrajeto: _openTrajeto,
                         onIntegracoes: _openIntegracoes,
                         onSignOut: _signOut,
@@ -366,6 +477,19 @@ class _MapScreenState extends State<MapScreen> {
                       color: scheme.errorContainer,
                       text: c.error!,
                     ),
+                  if (destOn)
+                    _Banner(
+                      icon: Icons.flag_outlined,
+                      color: AppColors.accentSoft,
+                      text: c.myDestTrip.waitingDevice
+                          ? 'Viagem aguardando o aparelho. Toque em Parar para encerrar.'
+                          : 'Posição exata até ${c.myDestTrip.destLabel ?? 'o destino'}'
+                                '${c.myDestTrip.etaLabel().isEmpty ? '' : ' · ~${c.myDestTrip.etaLabel()}'}',
+                      action: TextButton(
+                        onPressed: _stopDest,
+                        child: const Text('Parar'),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -393,13 +517,23 @@ class _MapScreenState extends State<MapScreen> {
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
         floatingActionButton: FloatingActionButton.extended(
           heroTag: 'share',
-          onPressed: _share,
+          onPressed: destOn ? _stopDest : _share,
           backgroundColor: sharingOn ? scheme.primary : null,
           foregroundColor: sharingOn ? scheme.onPrimary : null,
           icon: Icon(
-            sharingOn ? Icons.share_location : Icons.location_searching,
+            destOn
+                ? Icons.stop
+                : sharingOn
+                ? Icons.share_location
+                : Icons.location_searching,
           ),
-          label: Text(sharingOn ? 'Compartilhando' : 'Compartilhar'),
+          label: Text(
+            destOn
+                ? 'Parar viagem'
+                : sharingOn
+                ? 'Compartilhando'
+                : 'Compartilhar',
+          ),
         ),
       ),
     );
@@ -500,7 +634,7 @@ class _GroupCard extends StatelessWidget {
   }
 }
 
-enum _MenuAction { friends, members, trajeto, integracoes, signOut }
+enum _MenuAction { friends, members, viagem, trajeto, integracoes, signOut }
 
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
@@ -558,6 +692,7 @@ class _MapMenu extends StatelessWidget {
     required this.membersCount,
     required this.onFriends,
     required this.onMembers,
+    required this.onViagem,
     required this.onTrajeto,
     required this.onIntegracoes,
     required this.onSignOut,
@@ -566,6 +701,7 @@ class _MapMenu extends StatelessWidget {
   final int membersCount;
   final VoidCallback onFriends;
   final VoidCallback onMembers;
+  final VoidCallback onViagem;
   final VoidCallback onTrajeto;
   final VoidCallback onIntegracoes;
   final VoidCallback onSignOut;
@@ -590,6 +726,7 @@ class _MapMenu extends StatelessWidget {
         onSelected: (action) => switch (action) {
           _MenuAction.friends => onFriends(),
           _MenuAction.members => onMembers(),
+          _MenuAction.viagem => onViagem(),
           _MenuAction.trajeto => onTrajeto(),
           _MenuAction.integracoes => onIntegracoes(),
           _MenuAction.signOut => onSignOut(),
@@ -606,6 +743,13 @@ class _MapMenu extends StatelessWidget {
               icon: Icons.people_alt_outlined,
               label: 'Membros do grupo',
               trailing: membersCount > 0 ? '$membersCount' : null,
+            ),
+          ),
+          const PopupMenuItem(
+            value: _MenuAction.viagem,
+            child: _MenuRow(
+              icon: Icons.flag_outlined,
+              label: 'Compartilhar até chegar',
             ),
           ),
           const PopupMenuItem(

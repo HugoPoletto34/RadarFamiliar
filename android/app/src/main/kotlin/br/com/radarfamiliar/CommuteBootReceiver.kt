@@ -14,10 +14,15 @@ class CommuteBootReceiver : BroadcastReceiver() {
         ) {
             return
         }
-        if (!CommuteStore.enabled(context)) return
-        GeofenceHelper.register(context.applicationContext)
-        if (CommuteStore.sessionId(context) != null) {
-            CommuteLocationService.start(context.applicationContext)
+        val app = context.applicationContext
+        if (CommuteStore.enabled(app)) {
+            GeofenceHelper.register(app)
+        }
+        if (CommuteStore.destTripId(app) != null) {
+            GeofenceHelper.registerDest(app)
+        }
+        if (CommuteStore.sessionId(app) != null || CommuteStore.destTripId(app) != null) {
+            CommuteLocationService.start(app)
         }
     }
 }

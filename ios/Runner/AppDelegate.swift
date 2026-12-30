@@ -17,6 +17,7 @@ import UserNotifications
       GMSServices.provideAPIKey(key)
     }
     UNUserNotificationCenter.current().delegate = self
+    registerTripNotificationCategory()
     // Cercas precisam existir antes do motor Flutter (iOS 15, app encerrado).
     CommuteRuntime.shared.prepare()
     let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
@@ -35,6 +36,42 @@ import UserNotifications
 
   private func registerForPush() {
     UIApplication.shared.registerForRemoteNotifications()
+  }
+
+  private func registerTripNotificationCategory() {
+    let start = UNNotificationAction(
+      identifier: "INICIAR_VIAGEM",
+      title: "Iniciar",
+      options: [.foreground]
+    )
+    let category = UNNotificationCategory(
+      identifier: "PINO_START_TRIP",
+      actions: [start],
+      intentIdentifiers: [],
+      options: []
+    )
+    UNUserNotificationCenter.current().setNotificationCategories([category])
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    let info = response.notification.request.content.userInfo
+    let type = (info["type"] as? String) ??
+      ((info["data"] as? [String: Any])?["type"] as? String)
+    let startTrip = type == "destination_trip_device"
+    if response.actionIdentifier == "INICIAR_VIAGEM" ||
+      (startTrip && response.actionIdentifier == UNNotificationDefaultActionIdentifier)
+    {
+      CommuteRuntime.shared.startDestFromPush(info)
+    }
+    super.userNotificationCenter(
+      center,
+      didReceive: response,
+      withCompletionHandler: completionHandler
+    )
   }
 }
 

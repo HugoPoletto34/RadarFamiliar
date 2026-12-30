@@ -23,9 +23,10 @@ próprio compartilhamento vêm **desligadas** por padrão.
 
 | Scope | No app | Operações |
 | --- | --- | --- |
-| `read` | Leitura (sempre ligada) | `GET /`, `GET /groups`, `GET /groups/:id/members`, `GET /me/sharing`, `GET /friends`, `GET /invites` |
+| `read` | Leitura (sempre ligada) | `GET /`, `GET /groups`, `GET /groups/:id/members`, `GET /me/sharing`, `GET /friends`, `GET /invites`, `GET /contacts` |
 | `location:read` | Ver localização dos membros | `GET /groups/:id/locations` |
-| `sharing:stop` | Desligar meu compartilhamento | `POST /groups/:id/sharing/stop`, `POST /me/sharing/stop` |
+| `sharing:stop` | Desligar meu compartilhamento | `POST /groups/:id/sharing/stop`, `POST /me/sharing/stop`, `POST /trips/current/stop` |
+| `trip:start` | Iniciar viagem até um destino (**desligado** por padrão) | `POST /places/search`, `POST /trips`, `GET /trips/current`, `POST /trips/current/stop` |
 
 `GET /` (saúde) aceita qualquer token válido, sem scope extra.
 
@@ -35,7 +36,10 @@ posição, não remove pessoas e **não liga** o compartilhamento.
 O token **não** cria nem liga regra de Trajeto automático e **não** lê as
 coordenadas privadas de Casa e Trabalho. `sharing:stop` desliga o
 compartilhamento **e** encerra a sessão de trajeto ativa, impedindo o
-reinício da mesma perna (ida ou volta) até o prazo da sessão expirar.
+reinício da mesma perna (ida ou volta) até o prazo da sessão expirar. Também
+encerra uma viagem “até chegar”. `trip:start` só cria viagens com destino
+(nunca compartilhamento aberto); só com contatos existentes; uma viagem por
+vez; o dono é avisado no celular na hora.
 
 ## Autenticação
 
@@ -119,7 +123,48 @@ andamento, a sessão acaba e a mesma perna não reinicia.
 
 ### `POST /me/sharing/stop` — `sharing:stop`
 
-O mesmo em todos os grupos permitidos pelo token, inclusive encerrar o trajeto.
+O mesmo em todos os grupos permitidos pelo token, inclusive encerrar o trajeto
+e uma viagem “até chegar”.
+
+### `GET /contacts` — `read`
+
+Pessoas com quem o dono pode compartilhar: membros dos grupos e amigos
+aceitos. Só `id` e `displayName`. Sem e-mail, sem coordenadas.
+
+### `POST /places/search` — `trip:start`
+
+Proxy da geocodificação (Google Places se `GOOGLE_PLACES_API_KEY` existir;
+Nominatim só na geocodificação completa). Corpo: `{ "query": "…", "action":
+"autocomplete" | "geocode" }`. Sem log de consulta com coordenadas.
+
+### `POST /trips` — `trip:start`
+
+Cria uma viagem **do dono do token** até um destino. Só destino (nunca aberto).
+Uma sessão por vez. Duração 15–360 min (padrão 180). Destinatários: UUIDs de
+`GET /contacts` ou nomes iguais aos `displayName`.
+
+```json
+{
+  "destination": { "query": "Rua Augusto dos Anjos, 330" },
+  "recipients": ["Yngrid"],
+  "max_minutes": 180
+}
+```
+
+Ou `{ "destination": { "lat": -23.5, "lng": -46.6, "label": "…" },
+"recipient_ids": ["…"] }`.
+
+O aparelho do dono recebe “Viagem iniciada pelo assistente — Parar”. Até a
+primeira posição a viagem fica `waiting_device` (expira em 10 min).
+
+### `GET /trips/current` — `trip:start`
+
+A viagem ativa do dono, ou `{ "active": false }`. Se ainda estiver
+`waiting_device`, o assistente sabe que o aparelho não começou.
+
+### `POST /trips/current/stop` — `trip:start` **ou** `sharing:stop`
+
+Encerra a viagem de destino. Idempotente.
 
 ## Exemplos (`curl`)
 
@@ -154,6 +199,15 @@ curl -X POST -H "Authorization: Bearer $TOKEN" \
 
 # Parar em todos os grupos
 curl -X POST -H "Authorization: Bearer $TOKEN" "$BASE/me/sharing/stop"
+
+# Compartilhe minha localização até Rua Augusto dos Anjos, 330 com Yngrid
+curl -H "Authorization: Bearer $TOKEN" "$BASE/contacts"
+curl -X POST -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"destination":{"query":"Rua Augusto dos Anjos, 330"},"recipients":["Yngrid"],"max_minutes":180}' \
+  "$BASE/trips"
+curl -H "Authorization: Bearer $TOKEN" "$BASE/trips/current"
+curl -X POST -H "Authorization: Bearer $TOKEN" "$BASE/trips/current/stop"
 ```
 
 Erro de permissão:
@@ -175,6 +229,10 @@ Erro de permissão:
 - Revogar o token no app invalida o acesso na hora.
 - Ligar `location:read` envia a última posição de outros membros a um serviço
   externo ou IA. Isso é opcional e deve ser consciente.
+- Ligar `trip:start` permite que o serviço **inicie** o compartilhamento da
+  sua posição (exata, até um destino). Também é opcional e deve ser consciente.
+- A API **não** cria viagem sem destino, **não** escolhe destinatários fora
+  dos contatos e **não** lê Casa/Trabalho.
 
 ## Gestão no app (não existe na API HTTP)
 

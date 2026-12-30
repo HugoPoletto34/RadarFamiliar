@@ -14,6 +14,8 @@ import 'features/integracoes/services/integracao_service.dart';
 import 'features/radar/services/radar_service.dart';
 import 'features/trajeto/services/trajeto_native.dart';
 import 'features/trajeto/services/trajeto_service.dart';
+import 'features/viagem/services/places_service.dart';
+import 'features/viagem/services/viagem_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,9 +33,12 @@ Future<void> main() async {
   final radar = RadarService(client);
   final trajeto = TrajetoService(client);
   final native = TrajetoNative();
+  final viagem = ViagemService(client);
+  final places = PlacesService(client);
   final coordinator = SharingCoordinator(
     radarService: radar,
     trajetoService: trajeto,
+    viagemService: viagem,
     locationService: location,
     native: native,
     client: client,
@@ -45,6 +50,8 @@ Future<void> main() async {
       integracaoService: IntegracaoService(client),
       trajetoService: trajeto,
       trajetoNative: native,
+      viagemService: viagem,
+      placesService: places,
       sharingCoordinator: coordinator,
       locationService: location,
       pushService: push,
