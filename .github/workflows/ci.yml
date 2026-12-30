@@ -24,6 +24,7 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug --flavor dev
+      - run: flutter build apk --debug --flavor prod
 
   ios-build:
     runs-on: macos-latest

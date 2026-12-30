@@ -266,6 +266,32 @@ function pushText(type: string, payload: Record<string, unknown>) {
           : "Um token de integração foi criado na sua conta. Se não foi você, revogue-o em Integrações.",
       };
     }
+    case "commute_enabled":
+      return {
+        title: "Trajeto automático",
+        body: member
+          ? `${member} ativou o compartilhamento automático nos trajetos para o trabalho.`
+          : "Alguém ativou o compartilhamento automático nos trajetos para o trabalho.",
+      };
+    case "commute_changed":
+      return {
+        title: "Trajeto automático",
+        body: member
+          ? `${member} alterou o trajeto automático.`
+          : "Alguém alterou o trajeto automático.",
+      };
+    case "commute_started":
+      return {
+        title: "Trajeto automático",
+        body: member
+          ? `${member} começou um trajeto automático.`
+          : "Alguém começou um trajeto automático.",
+      };
+    case "commute_arrived":
+      return {
+        title: "Trajeto automático",
+        body: member ? `${member} chegou.` : "Alguém chegou.",
+      };
     default:
       return {
         title: clean(payload.title) ?? "Pino",

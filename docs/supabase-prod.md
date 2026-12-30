@@ -165,7 +165,7 @@ O projeto tem duas Functions. **Não rode estes comandos sem pedido explícito.*
 | `send-push` | `verify_jwt = true` | gatilho da fila `notifications_outbox` (service role) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (automáticos), `FIREBASE_SERVICE_ACCOUNT` |
 | `integration-api` | `verify_jwt = false` (valida o próprio Bearer `pino_`) | automações / IA com token de Integrações | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (automáticos) |
 
-A service role **não** é usada pelo app Flutter. A Function `integration-api` chama RPCs `integration_*` concedidas só a `service_role` e **não** lê `last_locations` direto.
+A service role **não** é usada pelo app Flutter. A Function `integration-api` chama RPCs `integration_*` concedidas só a `service_role` e **não** lê `last_locations` direto. Também **não** executa `commute_*` nem lê `user_saved_places` (Casa/Trabalho). `sharing:stop` (`integration_stop_sharing`) encerra a sessão de trajeto ativa.
 
 Deploy (quando o Hugo for aplicar na nuvem):
 
@@ -180,4 +180,4 @@ supabase functions deploy integration-api --no-verify-jwt
 
 `--no-verify-jwt` no `integration-api` é obrigatório: o Bearer é o token `pino_`, não um JWT do Auth. Sem isso o gateway rejeita o pedido antes da Function.
 
-Documentação da API: [integration-api.md](integration-api.md). No app: menu do mapa → **Integrações** → **Novo token**.
+Documentação da API: [integration-api.md](integration-api.md). Trajeto automático: [trajeto-automatico.md](trajeto-automatico.md). No app: menu do mapa → **Integrações** → **Novo token**.

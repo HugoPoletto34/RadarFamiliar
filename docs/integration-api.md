@@ -32,6 +32,11 @@ próprio compartilhamento vêm **desligadas** por padrão.
 Um token **nunca** gerencia outros tokens, não cria/aceita convites, não envia
 posição, não remove pessoas e **não liga** o compartilhamento.
 
+O token **não** cria nem liga regra de Trajeto automático e **não** lê as
+coordenadas privadas de Casa e Trabalho. `sharing:stop` desliga o
+compartilhamento **e** encerra a sessão de trajeto ativa, impedindo o
+reinício da mesma perna (ida ou volta) até o prazo da sessão expirar.
+
 ## Autenticação
 
 ```
@@ -109,11 +114,12 @@ Convites de grupo recebidos/pendentes. Só leitura.
 ### `POST /groups/:id/sharing/stop` — `sharing:stop`
 
 Desliga **o compartilhamento do dono do token** naquele grupo. Idempotente.
-Nunca liga nem amplia o compartilhamento.
+Nunca liga nem amplia o compartilhamento. Se houver trajeto automático em
+andamento, a sessão acaba e a mesma perna não reinicia.
 
 ### `POST /me/sharing/stop` — `sharing:stop`
 
-O mesmo em todos os grupos permitidos pelo token.
+O mesmo em todos os grupos permitidos pelo token, inclusive encerrar o trajeto.
 
 ## Exemplos (`curl`)
 
@@ -164,6 +170,7 @@ Erro de permissão:
 ## Privacidade
 
 - A API não lê `last_locations` direto: passa pelas mesmas funções internas do app.
+- A API **não** lê `user_saved_places` (Casa/Trabalho) nem cria/liga `commute_rules`.
 - Coordenadas não entram em logs (só metadados de acesso: rota, status, token).
 - Revogar o token no app invalida o acesso na hora.
 - Ligar `location:read` envia a última posição de outros membros a um serviço

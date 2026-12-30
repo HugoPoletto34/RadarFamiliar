@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/location/location_service.dart';
+import '../../../core/location/sharing_coordinator.dart';
 import '../models/member_location.dart';
 import '../models/radar_group.dart';
 import '../services/radar_service.dart';
@@ -12,7 +13,7 @@ import '../widgets/avatar_style.dart';
 
 /// Estado do radar: grupo ativo, membros, posição e compartilhamento.
 class RadarController extends ChangeNotifier with WidgetsBindingObserver {
-  RadarController(this._service, this._location) {
+  RadarController(this._service, this._location, {this._coordinator}) {
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -32,6 +33,7 @@ class RadarController extends ChangeNotifier with WidgetsBindingObserver {
 
   final RadarService _service;
   final LocationService _location;
+  final SharingCoordinator? _coordinator;
 
   String? groupId;
   String? groupName;
@@ -281,6 +283,7 @@ class RadarController extends ChangeNotifier with WidgetsBindingObserver {
     sharing = await _service.setSharing(id, on: true, minutes: minutes);
     _lastSent = null;
     await _syncTracking();
+    await _coordinator?.sync();
     await _maybeSend(force: true);
     await refresh();
   }
@@ -290,6 +293,7 @@ class RadarController extends ChangeNotifier with WidgetsBindingObserver {
     if (id == null) return;
     sharing = await _service.setSharing(id, on: false);
     await _syncTracking();
+    await _coordinator?.sync();
     await refresh();
   }
 
@@ -353,7 +357,8 @@ class RadarController extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     unawaited(_positions?.cancel());
-    unawaited(_location.setBackgroundActive(false));
+    // O coordenador decide se o serviço em primeiro plano continua.
+    unawaited(_coordinator?.sync());
     super.dispose();
   }
 }

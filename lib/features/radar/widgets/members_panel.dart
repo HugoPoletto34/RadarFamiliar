@@ -38,14 +38,19 @@ class _MembersPanelState extends State<MembersPanel> {
   List<_Entry> _entries() {
     final c = widget.controller;
     final me = c.myPosition;
+    final meMember = c.members.where((m) => m.userId == c.myId).firstOrNull;
     return [
       _Entry(
         id: 'me',
         name: 'Você',
         initial: 'Eu',
         color: meColor,
-        on: c.sharing.on && !c.sharing.expired,
-        status: shortSharingLabel(c.sharing),
+        on:
+            (c.sharing.on && !c.sharing.expired) ||
+            (meMember?.commuteActive ?? false),
+        status: (meMember?.commuteActive ?? false)
+            ? 'Trajeto automático'
+            : shortSharingLabel(c.sharing),
         updated: me == null ? null : seenAgo(me.timestamp),
         canFocus: me != null,
       ),
@@ -64,6 +69,7 @@ class _MembersPanelState extends State<MembersPanel> {
   }
 
   String _statusOf(MemberLocation m) {
+    if (m.commuteActive) return 'Trajeto automático';
     if (m.status == 'paused') return 'Pausado';
     if (!m.isSharing) return 'Não compartilhando';
     if (!m.hasPosition) return 'Compartilhe para ver';

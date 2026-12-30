@@ -4,6 +4,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/di/app_scope.dart';
 import '../../../core/invites/invite_link.dart';
 import '../../../core/invites/pending_invite.dart';
 import '../../radar/screens/map_screen.dart';
@@ -56,8 +57,10 @@ class _AuthGateState extends State<AuthGate> {
       stream: auth.onAuthStateChange,
       builder: (context, _) {
         if (auth.currentSession == null) {
+          unawaited(AppScope.of(context).sharingCoordinator.onSignOut());
           return const LoginScreen();
         }
+        unawaited(AppScope.of(context).sharingCoordinator.start());
         final inviteCode = _inviteAfterLogin ?? PendingInvite.take();
         return MapScreen(
           key: ValueKey(inviteCode ?? 'map'),

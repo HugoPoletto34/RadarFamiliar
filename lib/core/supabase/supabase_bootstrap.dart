@@ -9,7 +9,9 @@ class SecureLocalStorage extends LocalStorage {
   SecureLocalStorage();
 
   static const _key = 'supabase.session';
-  static const _storage = FlutterSecureStorage();
+  static const _storage = FlutterSecureStorage(
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+  );
 
   @override
   Future<void> initialize() async {}
