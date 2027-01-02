@@ -106,9 +106,9 @@ Produção: `env/prod.json` e `--flavor prod`. Ids: `br.com.radarfamiliar` (prod
 
 **iOS:** os schemes `dev` e `prod` existem no Xcode (`Debug/Release/Profile-<flavor>`), então `--flavor dev|prod` também vale no iOS. A chave do Google Maps no iOS vem de `ios/Flutter/Secrets.xcconfig` (fora do git), com uma linha `GOOGLE_MAPS_API_KEY=...`. Sem o arquivo, o app usa o OpenStreetMap.
 
-## Publicação (Codemagic)
+## Publicação (GitHub Actions)
 
-Build e publicação (TestFlight e App Bundle do Play) ficam no `codemagic.yaml`, no mesmo modelo do ilover-mobile. Configuração, variáveis e a ordem dos passos: [docs/codemagic.md](docs/codemagic.md).
+Push na `main` dispara [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): APK Android (artifact) e IPA iOS no TestFlight. Secrets no environment **`cicd`**. O `codemagic.yaml` fica só para disparo manual. Configuração, lista de secrets e ordem dos passos: [docs/codemagic.md](docs/codemagic.md).
 
 ## Protótipo local
 
